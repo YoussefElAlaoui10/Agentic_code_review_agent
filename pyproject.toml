@@ -9,11 +9,13 @@ dependencies = [
     "pydantic>=2.7",
     "typer>=0.12",
     "rich>=13.7",
+    "anthropic>=2.18.0",
 ]
 
 [project.optional-dependencies]
-anthropic = ["anthropic>=0.40"]
-openai = ["openai>=1.50"]
+openai = [
+    "openai>=1.50",
+]
 mcp = ["mcp>=1.2"]
 
 [project.scripts]
@@ -26,6 +28,7 @@ dev = [
     "respx>=0.21",
     "ruff>=0.6",
     "mypy>=1.11",
+    "openai>=3.66.0",
 ]
 
 [build-system]

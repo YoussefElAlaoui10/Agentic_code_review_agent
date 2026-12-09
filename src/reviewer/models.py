@@ -105,6 +105,29 @@ class Chunk(BaseModel):
         return f"{self.file}#{self.index + 1}/{self.total}"
 
 
+class RelatedFile(BaseModel):
+    """Fichier joint comme contexte (fichier complet, test associé…)."""
+
+    path: str
+    content: str
+    role: str = "contexte"
+
+
+class ChunkReview(BaseModel):
+    """Résultat d'un reviewer sur un morceau. Ne lève jamais : l'erreur est consignée."""
+
+    chunk_key: str
+    file: str
+    findings: list[Finding] = Field(default_factory=list)
+    error: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+    repaired: bool = False
+    model: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    duration_s: float = 0.0
+
+
 class ReviewStats(BaseModel):
     files_total: int = 0
     files_skipped: int = 0
