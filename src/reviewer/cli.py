@@ -1,0 +1,162 @@
+"""Interface en ligne de commande : ``review <URL de PR> [options]``."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from rich.console import Console
+
+from .fetch import GitHubSource, LocalSource, RepoSource
+from .llm import LLMClient, LLMError, make_llm
+from .mock import heuristic_llm
+from .models import ReviewReport
+from .pipeline import review
+from .report import github_comments, render_terminal, write_outputs
+
+app = typer.Typer(add_completion=False, help="Revue de code agentique d'une pull request GitHub.")
+console = Console()
+
+
+def build_llm(provider: str, model: str | None, use_cache: bool) -> LLMClient:
+    if provider == "mock":
+        return heuristic_llm()
+    return make_llm(provider, model, use_cache=use_cache)
+
+
+@app.command()
+def main(
+    pr_url: Annotated[
+        str | None,
+        typer.Argument(help="URL de la PR (https://github.com/owner/repo/pull/N ou owner/repo#N)"),
+    ] = None,
+    concurrency: Annotated[
+        int, typer.Option("--concurrency", "-c", min=1, max=32, help="Reviewers en parallèle")
+    ] = 3,
+    min_confidence: Annotated[
+        float, typer.Option(min=0.0, max=1.0, help="Seuil de confiance des constats publiés")
+    ] = 0.6,
+    model: Annotated[str | None, typer.Option(help="Modèle (défaut : claude-opus-5-5)")] = None,
+    provider: Annotated[
+        str,
+        typer.Option(
+            envvar="LLM_PROVIDER", help="anthropic | openai | mock (heuristique hors ligne)"
+        ),
+    ] = "anthropic",
+    out: Annotated[Path, typer.Option(help="Dossier de sortie (review.json, review.md)")] = Path(
+        "out"
+    ),
+    diff: Annotated[
+        Path | None, typer.Option(help="Mode local : fichier .diff à revoir (au lieu d'une URL)")
+    ] = None,
+    repo: Annotated[
+        Path | None, typer.Option(help="Mode local : dossier du dépôt après changement")
+    ] = None,
+    judge_llm: Annotated[
+        bool,
+        typer.Option("--judge-llm/--no-judge-llm", help="Réévaluer les constats avec le juge LLM"),
+    ] = True,
+    cache: Annotated[
+        bool, typer.Option("--cache/--no-cache", help="Cache disque des réponses LLM")
+    ] = True,
+    post: Annotated[
+        bool,
+        typer.Option(
+            help="Publier les constats en commentaires de revue sur la PR (demande confirmation)"
+        ),
+    ] = False,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False,
+) -> None:
+    """Revoit une PR : orchestrateur → reviewers parallèles → juge → carte de revue."""
+    logging.basicConfig(
+        level=logging.INFO if verbose else logging.WARNING,
+        format="%(levelname)s %(name)s: %(message)s",
+    )
+    source: RepoSource
+    if diff is not None:
+        if repo is None:
+            raise typer.BadParameter("--diff exige aussi --repo")
+        source = LocalSource(diff, repo)
+    elif pr_url:
+        try:
+            source = GitHubSource(pr_url)
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from exc
+    else:
+        raise typer.BadParameter("donner une URL de PR, ou --diff et --repo")
+    if post and not isinstance(source, GitHubSource):
+        raise typer.BadParameter("--post n'est possible qu'avec une URL de PR GitHub")
+    try:
+        llm = build_llm(provider.lower(), model, cache)
+    except LLMError as exc:
+        console.print(f"[red]Configuration LLM invalide : {exc}[/red]")
+        raise typer.Exit(2) from exc
+    if provider.lower() == "mock":
+        console.print("[yellow]Mode mock : règles heuristiques, aucun LLM n'est appelé.[/yellow]")
+
+    report = asyncio.run(_run(source, llm, concurrency, min_confidence, judge_llm))
+    render_terminal(report, console)
+    json_path, md_path = write_outputs(report, out)
+    console.print(f"Écrit : {json_path} et {md_path}")
+    if report.stats.tasks and report.stats.tasks_failed == report.stats.tasks:
+        console.print(
+            "[red]Toutes les tâches de revue ont échoué (clé d'API ? réseau ?). "
+            "Configurer ANTHROPIC_API_KEY (ou `ant auth login`).[/red]"
+        )
+        raise typer.Exit(1)
+    if post:
+        assert isinstance(source, GitHubSource)
+        _post(source, report)
+
+
+async def _run(
+    source: RepoSource, llm: LLMClient, concurrency: int, min_confidence: float, use_judge_llm: bool
+) -> ReviewReport:
+    try:
+        return await review(
+            source,
+            llm,
+            concurrency=concurrency,
+            min_confidence=min_confidence,
+            use_judge_llm=use_judge_llm,
+        )
+    finally:
+        if isinstance(source, GitHubSource):
+            await source.client.aclose()
+
+
+def _post(source: GitHubSource, report: ReviewReport) -> None:
+    comments = github_comments(report)
+    if not comments:
+        console.print("Rien à publier (aucun constat localisé).")
+        return
+    if not source.client.has_token:
+        console.print("[red]--post exige GITHUB_TOKEN.[/red]")
+        raise typer.Exit(2)
+    if not typer.confirm(
+        f"Publier {len(comments)} commentaire(s) sur {source.url} ?", default=False
+    ):
+        console.print("Publication annulée.")
+        return
+    body = (
+        f"Revue automatique ({report.model}) : {len(report.findings)} constat(s) au-dessus "
+        f"du seuil {report.min_confidence:.2f}."
+    )
+
+    async def go() -> str:
+        try:
+            return await source.post_review(body, comments)
+        finally:
+            await source.client.aclose()
+
+    from .fetch import GitHubClient
+
+    source.client = GitHubClient()  # le client précédent est fermé
+    console.print(f"Publié : {asyncio.run(go())}")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()
