@@ -52,3 +52,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # accents et guillemets français dans 
 python_version = "3.11"
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["openai", "openai.*"]
+ignore_missing_imports = true
