@@ -1150,15 +1150,13 @@ source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
     { name = "httpx" },
+    { name = "mcp" },
     { name = "pydantic" },
     { name = "rich" },
     { name = "typer" },
 ]
 
 [package.optional-dependencies]
-mcp = [
-    { name = "mcp" },
-]
 openai = [
     { name = "openai" },
 ]
@@ -1177,13 +1175,13 @@ dev = [
 requires-dist = [
     { name = "anthropic", specifier = ">=2.18.0" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.2" },
+    { name = "mcp", specifier = ">=2.3.0" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=1.50" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "rich", specifier = ">=13.7" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["openai", "mcp"]
+provides-extras = ["openai"]
 
 [package.metadata.requires-dev]
 dev = [

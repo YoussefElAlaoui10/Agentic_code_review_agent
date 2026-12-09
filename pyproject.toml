@@ -10,16 +10,17 @@ dependencies = [
     "typer>=0.12",
     "rich>=13.7",
     "anthropic>=2.18.0",
+    "mcp>=2.3.0",
 ]
 
 [project.optional-dependencies]
 openai = [
     "openai>=1.50",
 ]
-mcp = ["mcp>=1.2"]
 
 [project.scripts]
 review = "reviewer.cli:app"
+review-mcp = "reviewer.mcp_server:main"
 
 [dependency-groups]
 dev = [

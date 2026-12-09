@@ -98,6 +98,41 @@ Tous les reviewers ont échoué. Vérifier les identifiants du LLM (`ant auth lo
 ANTHROPIC_API_KEY ; OPENAI_API_KEY pour OpenAI) et le détail dans review.md.
 ```
 
+## Serveur MCP
+
+Le module `mcp_server.py` expose la revue comme outil MCP, avec le SDK officiel `mcp` (version 2.x, où `FastMCP` s'appelle désormais `MCPServer`).
+
+- **Outil `review_pr(pr_url, min_confidence=0.6, concurrency=3, judge=True)`** : lance la chaîne complète et renvoie le `ReviewReport` en sortie structurée (schéma JSON publié par le serveur).
+- **Lecture seule** (`read_only_hint`) : le serveur ne publie jamais rien sur GitHub.
+- Les erreurs (URL invalide, erreur GitHub, identifiants LLM manquants) remontent au client avec un message explicite.
+- Configuration par variables d'environnement, comme la CLI, plus `REVIEWER_MODEL` (modèle) et `REVIEWER_CACHE_DIR` (cache).
+
+Lancement en stdio :
+
+```bash
+uv run review-mcp
+```
+
+Ajout à Claude Code :
+
+```bash
+claude mcp add revue-de-code -e GITHUB_TOKEN=... -e ANTHROPIC_API_KEY=... -- uv --directory /chemin/vers/Agentic_code_review_agent run review-mcp
+```
+
+Ou dans la configuration JSON d'un client MCP (Claude Desktop, Zed…) :
+
+```json
+{
+  "mcpServers": {
+    "revue-de-code": {
+      "command": "uv",
+      "args": ["--directory", "/chemin/vers/Agentic_code_review_agent", "run", "review-mcp"],
+      "env": { "GITHUB_TOKEN": "...", "ANTHROPIC_API_KEY": "..." }
+    }
+  }
+}
+```
+
 ## Mesures de parallélisme
 
 Sur `dask/dask#12800` (29 morceaux, contexte GitHub réel, **LLM simulé** à 0,3 s par appel) :
@@ -120,7 +155,7 @@ uv run pytest -m network      # test sur une vraie PR dask (réseau)
 Les tests n'utilisent pas le réseau : GitHub est simulé avec `respx`, le LLM avec un faux client scriptable (`tests/fakes.py`).
 
 ```
-src/reviewer/  fetch.py  orchestrator.py  reviewer.py  judge.py  models.py  llm.py  report.py  cli.py  cache.py
+src/reviewer/  fetch.py  orchestrator.py  reviewer.py  judge.py  models.py  llm.py  report.py  cli.py  mcp_server.py  cache.py
 prompts/       reviewer.md  judge.md
 tests/
 ```
@@ -138,5 +173,5 @@ tests/
 - [x] 3. Reviewers en parallèle, gestion d'erreurs, mesures de temps
 - [x] 4. Juge et Review Card
 - [x] 5. CLI et README
-- [ ] 6. Serveur MCP
+- [x] 6. Serveur MCP
 - [ ] 7. Benchmark et `bench/REPORT.md`
