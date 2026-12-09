@@ -1,0 +1,50 @@
+{
+ "pr": 11697,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/11697",
+ "title": "array: Never share buffers after compute()",
+ "base_sha": "0ca33164a0ff8cf8e26eb3cc3134d66baab5366f",
+ "reviewed_sha": "80006b794a5d718c0453862f871964e6647ae155",
+ "reviewed_additions": 156,
+ "files": [
+  ".gitignore",
+  "continuous_integration/environment-3.11.yaml",
+  "continuous_integration/environment-3.12.yaml",
+  "continuous_integration/environment-3.13.yaml",
+  "dask/array/core.py",
+  "dask/array/tests/test_array_core.py"
+ ],
+ "human_comments_on_revision": 3,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/core.py",
+   "line_start": 1732,
+   "line_end": 1732,
+   "category": "bug",
+   "severity": "high",
+   "note": "__array__ starts raising for copy=False with no deprecation period",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 1311,
+   "line_end": 1311,
+   "category": "style",
+   "severity": "medium",
+   "note": "speculative Array-API future-proofing branch should be removed until it is actually needed",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 1743,
+   "line_end": 1743,
+   "category": "test",
+   "severity": "medium",
+   "note": "the np.asarray fallback path is untested",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

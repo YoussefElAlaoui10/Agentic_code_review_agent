@@ -1,0 +1,71 @@
+{
+ "pr": 12453,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12453",
+ "title": "Add explicit static type annotations for chunks in from_array and rechunk",
+ "base_sha": "d0666eefabbe16929991ceb9b4ef94f2e40d32f9",
+ "reviewed_sha": "826f5b6c2cc67caf774d3765158c00adaec1a875",
+ "reviewed_additions": 13,
+ "files": [
+  "dask/array/core.py",
+  "dask/array/rechunk.py"
+ ],
+ "human_comments_on_revision": 9,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/core.py",
+   "line_start": 3470,
+   "line_end": 3477,
+   "category": "style",
+   "severity": "low",
+   "note": "from_array's signature is under-annotated: chunks takes a bare `str` where Literal['auto'] is meant and untyped containers, and asarray, fancy and inline_array are `Any` instead of bool (4 comments)",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 3677,
+   "line_end": 3677,
+   "category": "style",
+   "severity": "low",
+   "note": "`# type: ignore[unreachable]` marks a branch the annotation says cannot happen; the code path should be removed or the annotation fixed",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 3704,
+   "line_end": 3704,
+   "category": "style",
+   "severity": "low",
+   "note": "bare `# type: ignore[assignment]` instead of declaring dsk's type",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/rechunk.py",
+   "line_start": 272,
+   "line_end": 272,
+   "category": "style",
+   "severity": "low",
+   "note": "same over-loose chunks annotation as from_array",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/rechunk.py",
+   "line_start": 355,
+   "line_end": 355,
+   "category": "style",
+   "severity": "low",
+   "note": "`# type: ignore[arg-type]` on len(chunks) instead of narrowing the type",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/array/core.py",
+   "line": 3669,
+   "reason_kind": "not-in-diff",
+   "reason": "comment anchored on a context line, so no added line can match it"
+  }
+ ]
+}

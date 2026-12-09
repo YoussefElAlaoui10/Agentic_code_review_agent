@@ -1,0 +1,85 @@
+{
+ "number": 11869,
+ "repo": "dask/dask",
+ "title": "Avoid always parsing list inputs to `DataFrame.isin` as object type numpy arrays",
+ "body": "The values of an `isin` expression is always expressed as a `numpy.ndarray[object]` from a `list` input even if the inputs are of all homogeneous type (e.g. `[1, 2, 3]`). Over in `dask_cudf`, there is no native support for `object` types and would prefer avoiding re-inferring the types of these inputs. Additionally, the utility and performance of a `numpy.ndarray[object]` of homogeneous objects is less ideal than its statically typed counterpart (e.g. `int64`).\r\n\r\nThis PR adds type inference to `list` inputs before determining whether `object` is a necessary result type.\r\n\r\n\r\n",
+ "base_sha": "21b648b8367843916affbb787382e3e9a069eb40",
+ "reviewed_sha": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+ "merged_sha": "0fa5e18d511c49f1a9cd5f98c675a9f6cd2fc02f",
+ "merged_additions": 15,
+ "reviewed_additions": 15,
+ "files": [
+  {
+   "filename": "dask/dataframe/dask_expr/_collection.py",
+   "status": "modified",
+   "additions": 15,
+   "deletions": 6,
+   "patch": "@@ -749,12 +749,21 @@ def isin(self, values):\n             except TypeError:\n                 pass\n             if not any(is_dask_collection(v) for v in values):\n-                try:\n-                    values = np.fromiter(values, dtype=object)\n-                except ValueError:\n-                    # Numpy 1.23 supports creating arrays of iterables, while lower\n-                    # version 1.21.x and 1.22.x do not\n-                    pass\n+                # Avoid always passing a numpy array of object dtype\n+                inferred_type = pd.api.types.infer_dtype(values, skipna=False)\n+                object_like = {\n+                    \"mixed-integer\",\n+                    \"decimal\",\n+                    \"categorical\",\n+                    \"time\",\n+                    \"period\",\n+                    \"mixed\",\n+                    \"unknown-array\",\n+                }\n+                if inferred_type in object_like:\n+                    values = np.fromiter(values, dtype=object, count=len(values))\n+                else:\n+                    values = np.asarray(values)\n \n         return new_collection(\n             expr.Isin("
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2033439001,
+   "path": "dask/dataframe/dask_expr/_collection.py",
+   "line": 762,
+   "start_line": 754,
+   "original_line": 762,
+   "original_start_line": 754,
+   "side": "RIGHT",
+   "body": "Is there a utility function in `pandas` that we could use here instead of this explicit list of object-like dtypes? Maybe `pandas.api.types.is_object_dtype`? ",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11869#discussion_r2033439001",
+   "commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "original_commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "diff_hunk": "@@ -749,12 +749,21 @@ def isin(self, values):\n             except TypeError:\n                 pass\n             if not any(is_dask_collection(v) for v in values):\n-                try:\n-                    values = np.fromiter(values, dtype=object)\n-                except ValueError:\n-                    # Numpy 1.23 supports creating arrays of iterables, while lower\n-                    # version 1.21.x and 1.22.x do not\n-                    pass\n+                # Avoid always passing a numpy array of object dtype\n+                inferred_type = pd.api.types.infer_dtype(values, skipna=False)\n+                object_like = {\n+                    \"mixed-integer\",\n+                    \"decimal\",\n+                    \"categorical\",\n+                    \"time\",\n+                    \"period\",\n+                    \"mixed\",\n+                    \"unknown-array\",\n+                }"
+  }
+ ],
+ "comments_other_revisions": [],
+ "replies": [
+  {
+   "id": 2033578490,
+   "path": "dask/dataframe/dask_expr/_collection.py",
+   "line": 762,
+   "start_line": 754,
+   "original_line": 762,
+   "original_start_line": 754,
+   "side": "RIGHT",
+   "body": "Unfortunately not. `is_object_dtype` specifically checks for `object` or `np.dtype(np.object_)`, but it is a good suggestion. I'll open a pandas issue to see what the other pandas core devs think about it",
+   "in_reply_to_id": 2033439001,
+   "html_url": "https://github.com/dask/dask/pull/11869#discussion_r2033578490",
+   "commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "original_commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "diff_hunk": "@@ -749,12 +749,21 @@ def isin(self, values):\n             except TypeError:\n                 pass\n             if not any(is_dask_collection(v) for v in values):\n-                try:\n-                    values = np.fromiter(values, dtype=object)\n-                except ValueError:\n-                    # Numpy 1.23 supports creating arrays of iterables, while lower\n-                    # version 1.21.x and 1.22.x do not\n-                    pass\n+                # Avoid always passing a numpy array of object dtype\n+                inferred_type = pd.api.types.infer_dtype(values, skipna=False)\n+                object_like = {\n+                    \"mixed-integer\",\n+                    \"decimal\",\n+                    \"categorical\",\n+                    \"time\",\n+                    \"period\",\n+                    \"mixed\",\n+                    \"unknown-array\",\n+                }"
+  },
+  {
+   "id": 2033599239,
+   "path": "dask/dataframe/dask_expr/_collection.py",
+   "line": 762,
+   "start_line": 754,
+   "original_line": 762,
+   "original_start_line": 754,
+   "side": "RIGHT",
+   "body": "Opened https://github.com/pandas-dev/pandas/issues/61256, but probably not likely to be implemented in the near future",
+   "in_reply_to_id": 2033439001,
+   "html_url": "https://github.com/dask/dask/pull/11869#discussion_r2033599239",
+   "commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "original_commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "diff_hunk": "@@ -749,12 +749,21 @@ def isin(self, values):\n             except TypeError:\n                 pass\n             if not any(is_dask_collection(v) for v in values):\n-                try:\n-                    values = np.fromiter(values, dtype=object)\n-                except ValueError:\n-                    # Numpy 1.23 supports creating arrays of iterables, while lower\n-                    # version 1.21.x and 1.22.x do not\n-                    pass\n+                # Avoid always passing a numpy array of object dtype\n+                inferred_type = pd.api.types.infer_dtype(values, skipna=False)\n+                object_like = {\n+                    \"mixed-integer\",\n+                    \"decimal\",\n+                    \"categorical\",\n+                    \"time\",\n+                    \"period\",\n+                    \"mixed\",\n+                    \"unknown-array\",\n+                }"
+  },
+  {
+   "id": 2033620657,
+   "path": "dask/dataframe/dask_expr/_collection.py",
+   "line": 762,
+   "start_line": 754,
+   "original_line": 762,
+   "original_start_line": 754,
+   "side": "RIGHT",
+   "body": "Got it, thanks for the extra context ",
+   "in_reply_to_id": 2033439001,
+   "html_url": "https://github.com/dask/dask/pull/11869#discussion_r2033620657",
+   "commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "original_commit_id": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+   "diff_hunk": "@@ -749,12 +749,21 @@ def isin(self, values):\n             except TypeError:\n                 pass\n             if not any(is_dask_collection(v) for v in values):\n-                try:\n-                    values = np.fromiter(values, dtype=object)\n-                except ValueError:\n-                    # Numpy 1.23 supports creating arrays of iterables, while lower\n-                    # version 1.21.x and 1.22.x do not\n-                    pass\n+                # Avoid always passing a numpy array of object dtype\n+                inferred_type = pd.api.types.infer_dtype(values, skipna=False)\n+                object_like = {\n+                    \"mixed-integer\",\n+                    \"decimal\",\n+                    \"categorical\",\n+                    \"time\",\n+                    \"period\",\n+                    \"mixed\",\n+                    \"unknown-array\",\n+                }"
+  }
+ ]
+}

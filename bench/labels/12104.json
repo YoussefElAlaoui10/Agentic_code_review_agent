@@ -1,0 +1,35 @@
+{
+ "pr": 12104,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12104",
+ "title": "ensure that the shard shape is used as the default chunk shape for sharded Zarr arrays",
+ "base_sha": "0743e08ae5d6e2a5dde026f09a5a288cc87c4c32",
+ "reviewed_sha": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+ "reviewed_additions": 31,
+ "files": [
+  "dask/array/core.py",
+  "dask/array/tests/test_array_core.py"
+ ],
+ "human_comments_on_revision": 2,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/core.py",
+   "line_start": 3674,
+   "line_end": 3674,
+   "category": "bug",
+   "severity": "medium",
+   "note": "x.shards is assigned to `chunks` rather than `previous_chunks`, unlike how .chunks is handled for zarr v2 arrays",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/array/core.py",
+   "line": 3674,
+   "reason_kind": "out-of-scope",
+   "reason": "asks for an equivalent change in the xarray repository"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "pr": 12103,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12103",
+ "title": "Fix reify to handle sparse arrays and other objects without __len__",
+ "base_sha": "0fe7582fbfea9d62249e6158382652421e1b0b6e",
+ "reviewed_sha": "00a763aff33d800f11457b2e7fa404a89d97382f",
+ "reviewed_additions": 156,
+ "files": [
+  "dask/bag/core.py",
+  "dask/bag/tests/test_bag.py",
+  "dask/tests/test_utils.py",
+  "dask/utils.py"
+ ],
+ "human_comments_on_revision": 1,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [],
+ "excluded": [
+  {
+   "file": "dask/utils.py",
+   "line": 2342,
+   "reason_kind": "question",
+   "reason": "'I'm curious why an array having additional empty dimensions means the whole array is empty?' asserts no defect"
+  }
+ ]
+}

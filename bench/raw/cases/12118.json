@@ -1,0 +1,100 @@
+{
+ "number": 12118,
+ "repo": "dask/dask",
+ "title": "Handle builtins in dask.array.cumreduction",
+ "body": "- [ ] Closes #12117 \r\n- [ ] Tests added / passed\r\n- [ ] Passes `pre-commit run --all-files`\r\n",
+ "base_sha": "9d9d25084de81d7aa3754b0fa4142abfa8fcac00",
+ "reviewed_sha": "3e1e54423585d7e444d91be0a526991898691b92",
+ "merged_sha": "ad735f5702b7dd380c3ae3d3e6b672356bf7e35c",
+ "merged_additions": 6,
+ "reviewed_additions": 6,
+ "files": [
+  {
+   "filename": "dask/array/reductions.py",
+   "status": "modified",
+   "additions": 6,
+   "deletions": 1,
+   "patch": "@@ -1217,7 +1217,12 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    try:\n+        func_params = inspect.signature(func).parameters\n+    except ValueError:\n+        func_params = None\n+\n+    if func_params and \"dtype\" in func_params:\n         m = x.map_blocks(partial(func, dtype=dtype), axis=axis, dtype=dtype)\n     else:\n         m = x.map_blocks(func, axis=axis, dtype=dtype)"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2470516888,
+   "path": "dask/array/reductions.py",
+   "line": 1225,
+   "start_line": null,
+   "original_line": 1225,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "IMO we should handle `numpy.ufunc` objects explicitly. `accumulate` always has a dtype: https://numpy.org/doc/stable/reference/generated/numpy.ufunc.accumulate.html",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12118#discussion_r2470516888",
+   "commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "original_commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "diff_hunk": "@@ -1217,7 +1217,12 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    try:\n+        func_params = inspect.signature(func).parameters\n+    except ValueError:\n+        func_params = None\n+\n+    if func_params and \"dtype\" in func_params:"
+  }
+ ],
+ "comments_other_revisions": [],
+ "replies": [
+  {
+   "id": 2470913762,
+   "path": "dask/array/reductions.py",
+   "line": 1225,
+   "start_line": null,
+   "original_line": 1225,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Really appreciate comments like this. I realised while trying to add tests for this that I don't have enough experience here to know how best to resolve things. I've marked this as a draft for now.\r\n\r\nI'm hoping that @tonyyuyiding or someone else can come up with a better solution than I have here.",
+   "in_reply_to_id": 2470516888,
+   "html_url": "https://github.com/dask/dask/pull/12118#discussion_r2470913762",
+   "commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "original_commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "diff_hunk": "@@ -1217,7 +1217,12 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    try:\n+        func_params = inspect.signature(func).parameters\n+    except ValueError:\n+        func_params = None\n+\n+    if func_params and \"dtype\" in func_params:"
+  },
+  {
+   "id": 2471590967,
+   "path": "dask/array/reductions.py",
+   "line": 1225,
+   "start_line": null,
+   "original_line": 1225,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I think one possible method is to try to call the function with `dtype` first and call it again without `dtype` if there is an error. I'm not sure whether it is a good solution though.",
+   "in_reply_to_id": 2470516888,
+   "html_url": "https://github.com/dask/dask/pull/12118#discussion_r2471590967",
+   "commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "original_commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "diff_hunk": "@@ -1217,7 +1217,12 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    try:\n+        func_params = inspect.signature(func).parameters\n+    except ValueError:\n+        func_params = None\n+\n+    if func_params and \"dtype\" in func_params:"
+  },
+  {
+   "id": 2473766960,
+   "path": "dask/array/reductions.py",
+   "line": 1225,
+   "start_line": null,
+   "original_line": 1225,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I think the problem is the `partial` doesn't error when given a key that doesn't exist, so the error would come from `map_block`, which is going to be expensive.\n\nI opened https://github.com/numpy/numpy/issues/30095 to propose adding these missing signatures in numpy. But even if that happens it wont be backported.\n\nI feel like for now the best way forward is to implement a fix like the one I have drafted here, plus a special case for these ufuncs that we know have a dtype kwarg.\n\nI got a little stuck on the testing. @tonyyuyiding do you think you could make a PR to superceed this one with these changes and a test to verify?",
+   "in_reply_to_id": 2470516888,
+   "html_url": "https://github.com/dask/dask/pull/12118#discussion_r2473766960",
+   "commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "original_commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "diff_hunk": "@@ -1217,7 +1217,12 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    try:\n+        func_params = inspect.signature(func).parameters\n+    except ValueError:\n+        func_params = None\n+\n+    if func_params and \"dtype\" in func_params:"
+  },
+  {
+   "id": 2476402105,
+   "path": "dask/array/reductions.py",
+   "line": 1225,
+   "start_line": null,
+   "original_line": 1225,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "> I got a little stuck on the testing. @tonyyuyiding do you think you could make a PR to superceed this one with these changes and a test to verify?\r\n\r\nSure. I'm trying to do it in #12119 .",
+   "in_reply_to_id": 2470516888,
+   "html_url": "https://github.com/dask/dask/pull/12118#discussion_r2476402105",
+   "commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "original_commit_id": "3e1e54423585d7e444d91be0a526991898691b92",
+   "diff_hunk": "@@ -1217,7 +1217,12 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    try:\n+        func_params = inspect.signature(func).parameters\n+    except ValueError:\n+        func_params = None\n+\n+    if func_params and \"dtype\" in func_params:"
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "pr": 12185,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12185",
+ "title": "fix(dataframe): Handle empty concat edge cases to prevent IndexError #12147",
+ "base_sha": "dce3ec521e689e9bdf0edfa3217c7a0aa5160400",
+ "reviewed_sha": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+ "reviewed_additions": 19,
+ "files": [
+  "dask/dataframe/dask_expr/_concat.py"
+ ],
+ "human_comments_on_revision": 4,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/dataframe/dask_expr/_concat.py",
+   "line_start": 69,
+   "line_end": 69,
+   "category": "style",
+   "severity": "low",
+   "note": "local `import pandas as pd` duplicates the module-level import",
+   "provenance": "human-bot"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/dataframe/dask_expr/_concat.py",
+   "line": 86,
+   "reason_kind": "formatter",
+   "reason": "trailing whitespace; the reviewer prompt forbids reporting what a formatter fixes"
+  },
+  {
+   "file": "dask/dataframe/dask_expr/_concat.py",
+   "line": 135,
+   "reason_kind": "formatter",
+   "reason": "trailing whitespace"
+  },
+  {
+   "file": "dask/dataframe/dask_expr/_concat.py",
+   "line": 157,
+   "reason_kind": "formatter",
+   "reason": "trailing whitespace"
+  }
+ ]
+}

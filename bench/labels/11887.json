@@ -1,0 +1,54 @@
+{
+ "pr": 11887,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/11887",
+ "title": "Fix persisting multiple DFs at the same time",
+ "base_sha": "0fa5e18d511c49f1a9cd5f98c675a9f6cd2fc02f",
+ "reviewed_sha": "ffde7292b15d65135b3615bd4beb884da7132b24",
+ "reviewed_additions": 31,
+ "files": [
+  "dask/base.py",
+  "dask/dataframe/dask_expr/_expr.py",
+  "dask/dataframe/dask_expr/tests/test_core.py"
+ ],
+ "human_comments_on_revision": 4,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/base.py",
+   "line_start": 1014,
+   "line_end": 1014,
+   "category": "bug",
+   "severity": "medium",
+   "note": "zip() over collections and __dask_keys__() without strict=True silently truncates if the lengths disagree",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/dataframe/dask_expr/_expr.py",
+   "line_start": 3821,
+   "line_end": 3821,
+   "category": "bug",
+   "severity": "medium",
+   "note": "x() is a weakref called twice in the comprehension: the referent can be collected between the isinstance check and the value",
+   "provenance": "human-bot"
+  },
+  {
+   "file": "dask/dataframe/dask_expr/_expr.py",
+   "line_start": 3821,
+   "line_end": 3821,
+   "category": "style",
+   "severity": "low",
+   "note": "bare `# type: ignore` with no error code",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/dataframe/dask_expr/_expr.py",
+   "line": 3814,
+   "reason_kind": "withdrawn",
+   "reason": "the reviewer withdrew it in the same comment: 'in which case ignore this'"
+  }
+ ]
+}

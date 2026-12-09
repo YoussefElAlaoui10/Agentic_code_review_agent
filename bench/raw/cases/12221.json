@@ -1,0 +1,107 @@
+{
+ "number": 12221,
+ "repo": "dask/dask",
+ "title": "Better CPU affinity detection",
+ "body": "- CPU_COUNT enhanced to reflect cpu affinity on Linux (all Python versions) and Windows/Mac (Python >=3.13) even when psutil is not installed\r\n- CPU_COUNT static type changed from `int | None` to `int`\r\n- Added unit tests for CPU affinity\r\n\r\nThis was tested on an enhanced CI matrix (https://github.com/dask/dask/pull/12221/commits/71ff2c2b6ab5c655e8f95059752fd974c87a0cda) and returned all green (https://github.com/crusaderky/dask/actions/runs/20781477335/job/59679809102). CI changes were later reverted.\r\n",
+ "base_sha": "0a075534b29af7364b82fdf04a33838ab7189d77",
+ "reviewed_sha": "8c314d3ef49c0917f72ae14988f32acf138d860e",
+ "merged_sha": "ff0ca1a6cb67aa48796a9d4cb6fbcd28a770efab",
+ "merged_additions": 116,
+ "reviewed_additions": 138,
+ "files": [
+  {
+   "filename": ".github/workflows/tests.yml",
+   "status": "modified",
+   "additions": 2,
+   "deletions": 16,
+   "patch": "@@ -28,19 +28,9 @@ jobs:\n         # Note: after adding/removing builds here, update\n         # codecov.yml to match.\n         os: [\"windows-latest\", \"ubuntu-latest\", \"macos-latest\"]\n-        environment: [\"3.10\", \"3.11\", \"3.12\", \"3.13\", \"3.14\"]\n+        environment: [\"mindeps-non-optional\", \"mindeps-optional\", \"3.10\", \"3.11\", \"3.12\", \"3.13\", \"3.14\", \"3.14-non-optional\"]\n         extra: [null]\n         array-expr: [\"false\"]\n-        exclude:\n-          # MacOS CI does not have many hosts available; run it on 3.14 only\n-          - os: \"macos-latest\"\n-            environment: \"3.10\"\n-          - os: \"macos-latest\"\n-            environment: \"3.11\"\n-          - os: \"macos-latest\"\n-            environment: \"3.12\"\n-          - os: \"macos-latest\"\n-            environment: \"3.13\"\n         include:\n           # Minimum dependencies\n           - os: \"ubuntu-latest\"\n@@ -49,10 +39,6 @@ jobs:\n             environment: \"mindeps-dataframe\"\n           - os: \"ubuntu-latest\"\n             environment: \"mindeps-distributed\"\n-          - os: \"ubuntu-latest\"\n-            environment: \"mindeps-non-optional\"\n-          - os: \"ubuntu-latest\"\n-            environment: \"mindeps-optional\"\n           # Experimental setups\n           - os: \"ubuntu-latest\"\n             environment: \"3.14\"\n@@ -124,7 +110,7 @@ jobs:\n           COVERAGE: \"true\"\n           ARRAYEXPR: ${{ matrix.array-expr }}\n           HDF5_USE_FILE_LOCKING: \"FALSE\"\n-        run: source continuous_integration/scripts/run_tests.sh\n+        run: source continuous_integration/scripts/run_tests.sh -k test_system\n \n       - name: Coverage\n         uses: codecov/codecov-action@v5"
+  },
+  {
+   "filename": "continuous_integration/environment-3.14-non-optional.yaml",
+   "status": "added",
+   "additions": 21,
+   "deletions": 0,
+   "patch": "@@ -0,0 +1,21 @@\n+name: test-environment\n+channels:\n+  - conda-forge\n+dependencies:\n+  # required dependencies\n+  - packaging\n+  - python=3.14\n+  - pyyaml\n+  - click\n+  - cloudpickle\n+  - partd\n+  - fsspec\n+  - toolz\n+  # test dependencies\n+  - pre-commit\n+  - pytest\n+  - pytest-cov\n+  - pytest-mock\n+  - pytest-rerunfailures\n+  - pytest-timeout\n+  - pytest-xdist"
+  },
+  {
+   "filename": "dask/system.py",
+   "status": "modified",
+   "additions": 27,
+   "deletions": 11,
+   "patch": "@@ -9,6 +9,8 @@\n except ImportError:\n     psutil = None  # type: ignore[assignment]\n \n+from dask._compatibility import LINUX\n+\n __all__ = (\"cpu_count\", \"CPU_COUNT\")\n \n \n@@ -41,7 +43,7 @@ def _try_extract_cgroup_cpu_quota():\n     return None, None\n \n \n-def cpu_count():\n+def cpu_count() -> int:\n     \"\"\"Get the available CPU count for this system.\n \n     Takes the minimum value from the following locations:\n@@ -50,19 +52,33 @@ def cpu_count():\n     - CPU Affinity (if set)\n     - Cgroups limit (if set)\n     \"\"\"\n-    count = os.cpu_count()\n-\n-    # Check CPU affinity if available\n+    if sys.version_info >= (3, 13):\n+        # Embeds CPU affinity checks\n+        count = os.process_cpu_count()\n+    elif hasattr(os, \"sched_getaffinity\"):\n+        # https://docs.python.org/3/library/os.html#interface-to-the-scheduler\n+        # \"only available on some Unix platforms\"; neither MacOS nor Windows\n+        count = len(os.sched_getaffinity(0))\n+    else:\n+        # Does not account for CPU affinity.\n+        # On exotic alternative Python implementations, it may return None.\n+        count = os.cpu_count() or 1\n+    assert count\n+\n+    # Additional CPU affinity check with psutil.\n+    # NOTE: do not limit this to Python <3.13: on Windows,\n+    # `psutil.Process().cpu_affinity(value)` does not change the reading of\n+    # os.process_cpu_count().\n     if psutil is not None:\n-        try:\n-            affinity_count = len(psutil.Process().cpu_affinity())\n-            if affinity_count > 0:\n-                count = min(count, affinity_count)\n-        except Exception:\n-            pass\n+        proc = psutil.Process()\n+        if hasattr(proc, \"cpu_affinity\"):\n+            affinity = proc.cpu_affinity()\n+            if affinity is not None:\n+                assert affinity\n+                count = min(count, len(affinity))\n \n     # Check cgroups if available\n-    if sys.platform == \"linux\":\n+    if LINUX:\n         quota, period = _try_extract_cgroup_cpu_quota()\n         if quota is not None and period is not None:\n             # We round up on fractional CPUs"
+  },
+  {
+   "filename": "dask/tests/test_system.py",
+   "status": "modified",
+   "additions": 88,
+   "deletions": 28,
+   "patch": "@@ -3,37 +3,109 @@\n import builtins\n import io\n import os\n+import subprocess\n import sys\n+from contextlib import suppress\n \n import pytest\n \n-from dask.system import cpu_count\n-\n-psutil = pytest.importorskip(\"psutil\")\n+from dask._compatibility import LINUX, MACOS\n+from dask.system import CPU_COUNT, cpu_count\n \n \n def test_cpu_count():\n     count = cpu_count()\n     assert isinstance(count, int)\n+    assert count == CPU_COUNT\n     assert count <= os.cpu_count()\n     assert count >= 1\n \n \n-@pytest.mark.parametrize(\"dirname\", [\"cpuacct,cpu\", \"cpu,cpuacct\", None])\n-def test_cpu_count_cgroups(dirname, monkeypatch):\n-    def mycpu_count():\n-        # Absurdly high, unlikely to match real value\n-        return 250\n+@pytest.mark.skipif(MACOS, reason=\"No CPU affinity in psutil\")\n+@pytest.mark.parametrize((\"affinity\"), [{0}, {1}, {0, 1}, {0, 2}])\n+def test_cpu_affinity_psutil(affinity):\n+    \"\"\"Test that cpu_count() respects CPU affinity set by psutil\"\"\"\n+    psutil = pytest.importorskip(\"psutil\")\n+    proc = psutil.Process()\n+    prev = proc.cpu_affinity()\n+    if prev is None:\n+        pytest.skip(\"No support for CPU affinity\")\n+    if not affinity.issubset(set(prev)):\n+        pytest.skip(\"Not enough CPUs\")  # pragma: no cover\n+\n+    proc.cpu_affinity(affinity)\n+    try:\n+        assert cpu_count() == len(affinity)\n+    finally:\n+        proc.cpu_affinity(prev)\n+\n+\n+@pytest.mark.skipif(not LINUX, reason=\"No command line API for CPU affinity\")\n+@pytest.mark.parametrize((\"affinity\"), [{0}, {1}, {0, 1}, {0, 2}])\n+def test_cpu_affinity_taskset(affinity):\n+    \"\"\"Test that cpu_count() respects the python -X cpu_count= parameter\"\"\"\n+    count = len(affinity)\n+    if (os.cpu_count() or 1) < count:\n+        raise pytest.skip(\"Not enough CPUs\")  # pragma: no cover\n+\n+    subprocess.check_call(\n+        [\n+            \"taskset\",\n+            \"-c\",\n+            \",\".join(str(i) for i in sorted(affinity)),\n+            sys.executable,\n+            \"-c\",\n+            f\"from dask.system import CPU_COUNT; assert CPU_COUNT == {count}\",\n+        ]\n+    )\n+\n+\n+@pytest.mark.skipif(\n+    sys.implementation.name != \"cpython\" or sys.version_info < (3, 13),\n+    reason=\"-X cpu_count= added in CPython 3.13\",\n+)\n+@pytest.mark.parametrize(\"count\", [1, 2, 3])\n+def test_cpu_count_arg(count):\n+    \"\"\"Test that cpu_count() respects the python -X cpu_count= parameter\"\"\"\n+    if (os.cpu_count() or 1) < count:\n+        raise pytest.skip(\"Not enough CPUs\")  # pragma: no cover\n+\n+    subprocess.check_call(\n+        [\n+            sys.executable,\n+            \"-X\",\n+            f\"cpu_count={count}\",\n+            \"-c\",\n+            f\"from dask.system import CPU_COUNT; assert CPU_COUNT == {count}\",\n+        ]\n+    )\n+\n+\n+@pytest.fixture\n+def monkeypatch_cpu_count(monkeypatch):\n+    def cpu_count():\n+        return 250  # Absurdly high, unlikely to match real value\n+\n+    def sched_getaffinity(pid):\n+        return set(range(250))\n+\n+    class Process:\n+        def cpu_affinity(self):\n+            return list(range(250))\n \n-    monkeypatch.setattr(os, \"cpu_count\", mycpu_count)\n+    monkeypatch.setattr(os, \"cpu_count\", cpu_count)\n+    if sys.version_info >= (3, 13):\n+        monkeypatch.setattr(os, \"process_cpu_count\", cpu_count)\n+    monkeypatch.setattr(os, \"sched_getaffinity\", sched_getaffinity)\n+    with suppress(ImportError):\n+        import psutil\n \n-    class MyProcess:\n-        def cpu_affinity(self):\n-            # No affinity set\n-            return []\n+        monkeypatch.setattr(psutil, \"Process\", Process)\n \n-    monkeypatch.setattr(psutil, \"Process\", MyProcess)\n \n+@pytest.mark.skipif(not LINUX, reason=\"Control Groups only available on Linux\")\n+@pytest.mark.parametrize(\"dirname\", [\"cpuacct,cpu\", \"cpu,cpuacct\", None])\n+def test_cpu_count_cgroups(dirname, monkeypatch, monkeypatch_cpu_count):\n     if dirname:\n         paths = {\n             f\"/sys/fs/cgroup/{dirname}/cpu.cfs_quota_us\": io.StringIO(\"2005\"),\n@@ -57,22 +129,10 @@ def myopen(path, *args, **kwargs):\n         assert count == 250\n \n \n+@pytest.mark.skipif(not LINUX, reason=\"Control Groups only available on Linux\")\n @pytest.mark.parametrize(\"group_name\", [\"/\", \"/user.slice\", \"/user.slice/more.slice\"])\n @pytest.mark.parametrize(\"quota\", [\"max\", \"2005\"])\n-def test_cpu_count_cgroups_v2(quota, group_name, monkeypatch):\n-    def mycpu_count():\n-        # Absurdly high, unlikely to match real value\n-        return 250\n-\n-    monkeypatch.setattr(os, \"cpu_count\", mycpu_count)\n-\n-    class MyProcess:\n-        def cpu_affinity(self):\n-            # No affinity set\n-            return []\n-\n-    monkeypatch.setattr(psutil, \"Process\", MyProcess)\n-\n+def test_cpu_count_cgroups_v2(quota, group_name, monkeypatch, monkeypatch_cpu_count):\n     if not group_name.endswith(\"/\"):\n         group_name = f\"{group_name}/\"\n "
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2668214121,
+   "path": "dask/system.py",
+   "line": 82,
+   "start_line": null,
+   "original_line": 82,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Out of scope: this should belong to `os.process_cpu_count`. As it is complicated to test without mocking, I did not investigate if any of it is actually implemented. Let's revisit this after Python 3.13 becomes the minimum version in a few years.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12221#discussion_r2668214121",
+   "commit_id": "59dab320f45e409dec89df9e13f02cb049db6eb4",
+   "original_commit_id": "8c314d3ef49c0917f72ae14988f32acf138d860e",
+   "diff_hunk": "@@ -50,19 +52,33 @@ def cpu_count():\n     - CPU Affinity (if set)\n     - Cgroups limit (if set)\n     \"\"\"\n-    count = os.cpu_count()\n-\n-    # Check CPU affinity if available\n+    if sys.version_info >= (3, 13):\n+        # Embeds CPU affinity checks\n+        count = os.process_cpu_count()\n+    elif hasattr(os, \"sched_getaffinity\"):\n+        # https://docs.python.org/3/library/os.html#interface-to-the-scheduler\n+        # \"only available on some Unix platforms\"; neither MacOS nor Windows\n+        count = len(os.sched_getaffinity(0))\n+    else:\n+        # Does not account for CPU affinity.\n+        # On exotic alternative Python implementations, it may return None.\n+        count = os.cpu_count() or 1\n+    assert count\n+\n+    # Additional CPU affinity check with psutil.\n+    # NOTE: do not limit this to Python <3.13: on Windows,\n+    # `psutil.Process().cpu_affinity(value)` does not change the reading of\n+    # os.process_cpu_count().\n     if psutil is not None:\n-        try:\n-            affinity_count = len(psutil.Process().cpu_affinity())\n-            if affinity_count > 0:\n-                count = min(count, affinity_count)\n-        except Exception:\n-            pass\n+        proc = psutil.Process()\n+        if hasattr(proc, \"cpu_affinity\"):\n+            affinity = proc.cpu_affinity()\n+            if affinity is not None:\n+                assert affinity\n+                count = min(count, len(affinity))\n \n     # Check cgroups if available\n-    if sys.platform == \"linux\":\n+    if LINUX:\n         quota, period = _try_extract_cgroup_cpu_quota()"
+  }
+ ],
+ "comments_other_revisions": [
+  {
+   "id": 2668244519,
+   "path": "dask/tests/test_system.py",
+   "line": 12,
+   "start_line": null,
+   "original_line": 12,
+   "original_start_line": null,
+   "side": "LEFT",
+   "body": "Run most tests when psutil is not installed",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12221#discussion_r2668244519",
+   "commit_id": "59dab320f45e409dec89df9e13f02cb049db6eb4",
+   "original_commit_id": "71ff2c2b6ab5c655e8f95059752fd974c87a0cda",
+   "diff_hunk": "@@ -3,37 +3,109 @@\n import builtins\n import io\n import os\n+import subprocess\n import sys\n+from contextlib import suppress\n \n import pytest\n \n-from dask.system import cpu_count\n-\n-psutil = pytest.importorskip(\"psutil\")"
+  },
+  {
+   "id": 2736936700,
+   "path": "dask/system.py",
+   "line": 77,
+   "start_line": null,
+   "original_line": 77,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "```suggestion\n                assert affinity > 0\n```\n\nmore readable at a glance IMO.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12221#discussion_r2736936700",
+   "commit_id": "59dab320f45e409dec89df9e13f02cb049db6eb4",
+   "original_commit_id": "0904e5e17ec6731f591da19198e82de38c7d12b2",
+   "diff_hunk": "@@ -50,19 +52,33 @@ def cpu_count():\n     - CPU Affinity (if set)\n     - Cgroups limit (if set)\n     \"\"\"\n-    count = os.cpu_count()\n-\n-    # Check CPU affinity if available\n+    if sys.version_info >= (3, 13):\n+        # Embeds CPU affinity checks\n+        count = os.process_cpu_count()\n+    elif hasattr(os, \"sched_getaffinity\"):\n+        # https://docs.python.org/3/library/os.html#interface-to-the-scheduler\n+        # \"only available on some Unix platforms\"; neither MacOS nor Windows\n+        count = len(os.sched_getaffinity(0))\n+    else:\n+        # Does not account for CPU affinity.\n+        # On exotic alternative Python implementations, it may return None.\n+        count = os.cpu_count() or 1\n+    assert count\n+\n+    # Additional CPU affinity check with psutil.\n+    # NOTE: do not limit this to Python <3.13: on Windows,\n+    # `psutil.Process().cpu_affinity(value)` does not change the reading of\n+    # os.process_cpu_count().\n     if psutil is not None:\n-        try:\n-            affinity_count = len(psutil.Process().cpu_affinity())\n-            if affinity_count > 0:\n-                count = min(count, affinity_count)\n-        except Exception:\n-            pass\n+        proc = psutil.Process()\n+        if hasattr(proc, \"cpu_affinity\"):\n+            affinity = proc.cpu_affinity()\n+            if affinity is not None:\n+                assert affinity"
+  }
+ ],
+ "replies": [
+  {
+   "id": 2737254285,
+   "path": "dask/system.py",
+   "line": 77,
+   "start_line": null,
+   "original_line": 77,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "it's a set actually, e.g. `{0, 1, 2, 3}`",
+   "in_reply_to_id": 2736936700,
+   "html_url": "https://github.com/dask/dask/pull/12221#discussion_r2737254285",
+   "commit_id": "59dab320f45e409dec89df9e13f02cb049db6eb4",
+   "original_commit_id": "0904e5e17ec6731f591da19198e82de38c7d12b2",
+   "diff_hunk": "@@ -50,19 +52,33 @@ def cpu_count():\n     - CPU Affinity (if set)\n     - Cgroups limit (if set)\n     \"\"\"\n-    count = os.cpu_count()\n-\n-    # Check CPU affinity if available\n+    if sys.version_info >= (3, 13):\n+        # Embeds CPU affinity checks\n+        count = os.process_cpu_count()\n+    elif hasattr(os, \"sched_getaffinity\"):\n+        # https://docs.python.org/3/library/os.html#interface-to-the-scheduler\n+        # \"only available on some Unix platforms\"; neither MacOS nor Windows\n+        count = len(os.sched_getaffinity(0))\n+    else:\n+        # Does not account for CPU affinity.\n+        # On exotic alternative Python implementations, it may return None.\n+        count = os.cpu_count() or 1\n+    assert count\n+\n+    # Additional CPU affinity check with psutil.\n+    # NOTE: do not limit this to Python <3.13: on Windows,\n+    # `psutil.Process().cpu_affinity(value)` does not change the reading of\n+    # os.process_cpu_count().\n     if psutil is not None:\n-        try:\n-            affinity_count = len(psutil.Process().cpu_affinity())\n-            if affinity_count > 0:\n-                count = min(count, affinity_count)\n-        except Exception:\n-            pass\n+        proc = psutil.Process()\n+        if hasattr(proc, \"cpu_affinity\"):\n+            affinity = proc.cpu_affinity()\n+            if affinity is not None:\n+                assert affinity"
+  }
+ ]
+}

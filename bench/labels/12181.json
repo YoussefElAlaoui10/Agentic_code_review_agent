@@ -1,0 +1,48 @@
+{
+ "pr": 12181,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12181",
+ "title": "Refactor: Bag module improvement",
+ "base_sha": "2f2d09965ac962bba73cd6e661e4d1daa6802c83",
+ "reviewed_sha": "10482ca737deea895a95b7f6bf43804a30204149",
+ "reviewed_additions": 49,
+ "files": [
+  "dask/bag/core.py"
+ ],
+ "human_comments_on_revision": 5,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [],
+ "excluded": [
+  {
+   "file": "dask/bag/core.py",
+   "line": 293,
+   "reason_kind": "value-objection",
+   "reason": "'Perhaps adding a comment would be good enough' -- objects to the refactor's value, not to a defect"
+  },
+  {
+   "file": "dask/bag/core.py",
+   "line": 309,
+   "reason_kind": "value-objection",
+   "reason": "'What are the benefits of duplicating bag in a StringMethodDispatcher class?'"
+  },
+  {
+   "file": "dask/bag/core.py",
+   "line": 1479,
+   "reason_kind": "value-objection",
+   "reason": "'Perhaps more readable ... but is it worth a PR?'"
+  },
+  {
+   "file": "dask/bag/core.py",
+   "line": 1997,
+   "reason_kind": "value-objection",
+   "reason": "'it looks like you have simply moved this code block around. Why?'"
+  },
+  {
+   "file": "dask/bag/core.py",
+   "line": 2554,
+   "reason_kind": "value-objection",
+   "reason": "'Perhaps slightly more readable, but is it worth a PR?'"
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+  "labels": 42,
+  "oracles": {
+    "perfect": {
+      "name": "perfect",
+      "tp": 42,
+      "fp": 0,
+      "fn": 0,
+      "support": 42,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "expected_precision": 1.0,
+      "expected_recall": 1.0,
+      "as_expected": true
+    },
+    "shifted": {
+      "name": "shifted",
+      "tp": 42,
+      "fp": 0,
+      "fn": 0,
+      "support": 42,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "expected_precision": 1.0,
+      "expected_recall": 1.0,
+      "as_expected": true
+    },
+    "far_off": {
+      "name": "far_off",
+      "tp": 0,
+      "fp": 42,
+      "fn": 42,
+      "support": 42,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "expected_precision": 0.0,
+      "expected_recall": 0.0,
+      "as_expected": true
+    },
+    "noisy": {
+      "name": "noisy",
+      "tp": 42,
+      "fp": 17,
+      "fn": 0,
+      "support": 42,
+      "precision": 0.7119,
+      "recall": 1.0,
+      "f1": 0.8317
+    }
+  },
+  "ok": true
+}

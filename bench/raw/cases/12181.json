@@ -1,0 +1,99 @@
+{
+ "number": 12181,
+ "repo": "dask/dask",
+ "title": "Refactor: Bag module improvement",
+ "body": "This PR contains a set of refactoring changes performed on dask.bag.core as part of an academic refactoring exercise.\r\nAll changes are internal, no API behavior modifications.\r\n\r\nSet I refactorings:\r\n\r\nExtract Method (_flatten_results)\r\nDecompose Conditional (simplify conditional logic in take())\r\nRename/Introduce Better Variable Names\r\n\r\nSet II refactorings:\r\n\r\nExtract Class (StringMethodDispatcher)\r\nMove Method (_flatten_results moved into Bag)\r\nPull-up Method (centralized string dispatch logic)\r\n\r\nNOTE:\r\nAll tests pass locally (pytest).\r\nThis PR contains only structural improvements for readability/maintainability.\r\n\r\n",
+ "base_sha": "2f2d09965ac962bba73cd6e661e4d1daa6802c83",
+ "reviewed_sha": "10482ca737deea895a95b7f6bf43804a30204149",
+ "merged_sha": "a0d98883aa9c6e0ab697f68c818e150816e3dd36",
+ "merged_additions": 49,
+ "reviewed_additions": 49,
+ "files": [
+  {
+   "filename": "dask/bag/core.py",
+   "status": "modified",
+   "additions": 49,
+   "deletions": 28,
+   "patch": "@@ -279,15 +279,18 @@ def to_textfiles(\n         return [f.path for f in files]\n     else:\n         return out.to_delayed()\n-\n+    \n+def _flatten_results(results):\n+    if isinstance(results[0], Iterable) and not isinstance(results[0], str):\n+        return toolz.concat(results)\n+    return results\n \n def finalize(results):\n     if not results:\n         return results\n     if isinstance(results, Iterator):\n         results = list(results)\n-    if isinstance(results[0], Iterable) and not isinstance(results[0], str):\n-        results = toolz.concat(results)\n+    results = _flatten_results(results)\n     if isinstance(results, Iterator):\n         results = list(results)\n     return results\n@@ -296,6 +299,15 @@ def finalize(results):\n def finalize_item(results):\n     return results[0]\n \n+class StringMethodDispatcher:\n+    \"\"\"Handles dispatching of string methods for Bag string operations.\"\"\"\n+\n+    def __init__(self, bag):\n+        self._bag = bag\n+\n+    def dispatch(self, key, *args, **kwargs):\n+        return self._bag.map_string_method(key, *args, **kwargs)\n+\n \n class StringAccessor:\n     \"\"\"String processing functions\n@@ -317,12 +329,14 @@ class StringAccessor:\n \n     def __init__(self, bag):\n         self._bag = bag\n+        self._dispatcher = StringMethodDispatcher(bag)\n \n     def __dir__(self):\n         return sorted(set(dir(type(self)) + dir(str)))\n \n     def _strmap(self, key, *args, **kwargs):\n-        return self._bag.map(operator.methodcaller(key, *args, **kwargs))\n+         return self._dispatcher.dispatch(key, *args, **kwargs)\n+\n \n     def __getattr__(self, key):\n         try:\n@@ -523,6 +537,12 @@ def __str__(self):\n \n     str = property(fget=StringAccessor)\n \n+    def map_string_method(self, method, *args, **kwargs):\n+        \"\"\"Apply a string method across all elements in the bag.\"\"\"\n+        import operator\n+        return self.map(operator.methodcaller(method, *args, **kwargs))\n+\n+\n     def map(self, func, *args, **kwargs):\n         \"\"\"Apply a function elementwise across one or more bags.\n \n@@ -1455,7 +1475,9 @@ def take(self, k, npartitions=1, compute=True, warn=True):\n             for i in range(npartitions):\n                 dsk[(name_p, i)] = (list, (take, k, (self.name, i)))\n \n-            concat = (toolz.concat, ([(name_p, i) for i in range(npartitions)]))\n+            partition_keys = [(name_p, i) for i in range(npartitions)]\n+            concat = (toolz.concat, partition_keys)\n+\n             dsk[(name, 0)] = (safe_take, k, concat, warn)\n         else:\n             dsk = {(name, 0): (safe_take, k, (self.name, 0), warn)}\n@@ -1955,6 +1977,24 @@ def merge_frequencies(seqs):\n             out[k] += v\n     return out\n \n+def empty_safe_apply(func, part, is_last):\n+    if isinstance(part, Iterator):\n+        try:\n+            _, part = peek(part)\n+        except StopIteration:\n+            if not is_last:\n+                return no_result\n+        return func(part)\n+    elif not is_last and is_empty(part):\n+        return no_result\n+    else:\n+        return func(part)\n+\n+\n+def empty_safe_aggregate(func, parts, is_last):\n+    parts2 = (p for p in parts if p is not no_result)\n+    return empty_safe_apply(func, parts2, is_last)\n+\n \n def bag_range(n, npartitions):\n     \"\"\"Numbers from zero to n\n@@ -2504,33 +2544,14 @@ def groupby_disk(b, grouper, npartitions=None, blocksize=2**20):\n     return type(b)(graph, name, npartitions)\n \n \n-def empty_safe_apply(func, part, is_last):\n-    if isinstance(part, Iterator):\n-        try:\n-            _, part = peek(part)\n-        except StopIteration:\n-            if not is_last:\n-                return no_result\n-        return func(part)\n-    elif not is_last and is_empty(part):\n-        return no_result\n-    else:\n-        return func(part)\n-\n-\n-def empty_safe_aggregate(func, parts, is_last):\n-    parts2 = (p for p in parts if p is not no_result)\n-    return empty_safe_apply(func, parts2, is_last)\n-\n-\n def safe_take(n, b, warn=True):\n-    r = list(take(n, b))\n-    if len(r) != n and warn:\n+    results = list(take(n, b))\n+    if len(results) != n and warn:\n         warnings.warn(\n-            f\"Insufficient elements for `take`. {n} elements requested, only {len(r)} \"\n+            f\"Insufficient elements for `take`. {n} elements requested, only {len(results)} \"\n             \"elements available. Try passing larger `npartitions` to `take`.\"\n         )\n-    return r\n+    return results\n \n \n def random_sample(x, state_data, prob):"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 3069504754,
+   "path": "dask/bag/core.py",
+   "line": 293,
+   "start_line": null,
+   "original_line": 293,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Perhaps adding a comment `# flatten results` would be good enough.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12181#discussion_r3069504754",
+   "commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "original_commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "diff_hunk": "@@ -279,15 +279,18 @@ def to_textfiles(\n         return [f.path for f in files]\n     else:\n         return out.to_delayed()\n-\n+    \n+def _flatten_results(results):\n+    if isinstance(results[0], Iterable) and not isinstance(results[0], str):\n+        return toolz.concat(results)\n+    return results\n \n def finalize(results):\n     if not results:\n         return results\n     if isinstance(results, Iterator):\n         results = list(results)\n-    if isinstance(results[0], Iterable) and not isinstance(results[0], str):\n-        results = toolz.concat(results)\n+    results = _flatten_results(results)"
+  },
+  {
+   "id": 3069507508,
+   "path": "dask/bag/core.py",
+   "line": 309,
+   "start_line": null,
+   "original_line": 309,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "What are the benefits of duplicating `bag` in a `StringMethodDispatcher` class?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12181#discussion_r3069507508",
+   "commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "original_commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "diff_hunk": "@@ -296,6 +299,15 @@ def finalize(results):\n def finalize_item(results):\n     return results[0]\n \n+class StringMethodDispatcher:\n+    \"\"\"Handles dispatching of string methods for Bag string operations.\"\"\"\n+\n+    def __init__(self, bag):\n+        self._bag = bag\n+\n+    def dispatch(self, key, *args, **kwargs):\n+        return self._bag.map_string_method(key, *args, **kwargs)"
+  },
+  {
+   "id": 3069510476,
+   "path": "dask/bag/core.py",
+   "line": 1997,
+   "start_line": null,
+   "original_line": 1997,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I may be wrong, but it looks like you have simply moved this code block around. Why?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12181#discussion_r3069510476",
+   "commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "original_commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "diff_hunk": "@@ -1955,6 +1977,24 @@ def merge_frequencies(seqs):\n             out[k] += v\n     return out\n \n+def empty_safe_apply(func, part, is_last):\n+    if isinstance(part, Iterator):\n+        try:\n+            _, part = peek(part)\n+        except StopIteration:\n+            if not is_last:\n+                return no_result\n+        return func(part)\n+    elif not is_last and is_empty(part):\n+        return no_result\n+    else:\n+        return func(part)\n+\n+\n+def empty_safe_aggregate(func, parts, is_last):\n+    parts2 = (p for p in parts if p is not no_result)\n+    return empty_safe_apply(func, parts2, is_last)\n+"
+  },
+  {
+   "id": 3069541060,
+   "path": "dask/bag/core.py",
+   "line": 1479,
+   "start_line": null,
+   "original_line": 1479,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Perhaps more readable with this intermediate variable, but is it worth a PR?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12181#discussion_r3069541060",
+   "commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "original_commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "diff_hunk": "@@ -1455,7 +1475,9 @@ def take(self, k, npartitions=1, compute=True, warn=True):\n             for i in range(npartitions):\n                 dsk[(name_p, i)] = (list, (take, k, (self.name, i)))\n \n-            concat = (toolz.concat, ([(name_p, i) for i in range(npartitions)]))\n+            partition_keys = [(name_p, i) for i in range(npartitions)]\n+            concat = (toolz.concat, partition_keys)"
+  },
+  {
+   "id": 3069542540,
+   "path": "dask/bag/core.py",
+   "line": 2554,
+   "start_line": null,
+   "original_line": 2554,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Perhaps slightly more readable, but is it worth a PR?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12181#discussion_r3069542540",
+   "commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "original_commit_id": "10482ca737deea895a95b7f6bf43804a30204149",
+   "diff_hunk": "@@ -2504,33 +2544,14 @@ def groupby_disk(b, grouper, npartitions=None, blocksize=2**20):\n     return type(b)(graph, name, npartitions)\n \n \n-def empty_safe_apply(func, part, is_last):\n-    if isinstance(part, Iterator):\n-        try:\n-            _, part = peek(part)\n-        except StopIteration:\n-            if not is_last:\n-                return no_result\n-        return func(part)\n-    elif not is_last and is_empty(part):\n-        return no_result\n-    else:\n-        return func(part)\n-\n-\n-def empty_safe_aggregate(func, parts, is_last):\n-    parts2 = (p for p in parts if p is not no_result)\n-    return empty_safe_apply(func, parts2, is_last)\n-\n-\n def safe_take(n, b, warn=True):\n-    r = list(take(n, b))\n-    if len(r) != n and warn:\n+    results = list(take(n, b))\n+    if len(results) != n and warn:\n         warnings.warn(\n-            f\"Insufficient elements for `take`. {n} elements requested, only {len(r)} \"\n+            f\"Insufficient elements for `take`. {n} elements requested, only {len(results)} \"\n             \"elements available. Try passing larger `npartitions` to `take`.\"\n         )\n-    return r\n+    return results"
+  }
+ ],
+ "comments_other_revisions": [],
+ "replies": []
+}

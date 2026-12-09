@@ -1,0 +1,135 @@
+{
+ "number": 12079,
+ "repo": "dask/dask",
+ "title": "Numpy 2.2 updates for cov function with tests",
+ "body": "- [x] Closes #12066\r\n- [x] Tests added / passed\r\n- [x] Passes `pre-commit run --all-files`\r\n",
+ "base_sha": "6da0e73faaf549ea00b3505709e0abd86b7a3ab3",
+ "reviewed_sha": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+ "merged_sha": "a0677f79e773f9fddfce74798857febb82b912eb",
+ "merged_additions": 176,
+ "reviewed_additions": 189,
+ "files": [
+  {
+   "filename": ".github/workflows/pre-commit.yml",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 1,
+   "patch": "@@ -14,5 +14,5 @@ jobs:\n       - uses: actions/checkout@v5\n       - uses: actions/setup-python@v6\n         with:\n-          python-version: '3.10'\n+          python-version: '3.11'\n       - uses: pre-commit/action@v3.0.1"
+  },
+  {
+   "filename": "continuous_integration/environment-3.11.yaml",
+   "status": "modified",
+   "additions": 2,
+   "deletions": 2,
+   "patch": "@@ -25,8 +25,8 @@ dependencies:\n   - moto<5\n   # Optional dependencies\n   - mimesis\n-  - numpy=2.0\n-  - pandas=2\n+  - numpy>=2.2\n+  - pandas\n   - numba\n   - flask\n   - h5py"
+  },
+  {
+   "filename": "dask/array/numpy_compat.py",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 0,
+   "patch": "@@ -14,6 +14,7 @@\n NUMPY_GE_125 = _np_version.release >= (1, 25)\n NUMPY_GE_200 = _np_version.release >= (2, 0)\n NUMPY_GE_210 = _np_version.release >= (2, 1)\n+NUMPY_GE_220 = _np_version.release >= (2, 2)\n \n \n if NUMPY_GE_200:"
+  },
+  {
+   "filename": "dask/array/routines.py",
+   "status": "modified",
+   "additions": 79,
+   "deletions": 26,
+   "patch": "@@ -32,7 +32,7 @@\n from dask.array.einsumfuncs import einsum  # noqa\n from dask.array.numpy_compat import NUMPY_GE_200\n from dask.array.reductions import reduction\n-from dask.array.ufunc import multiply, sqrt\n+from dask.array.ufunc import multiply, sqrt, true_divide\n from dask.array.utils import (\n     array_safe,\n     asarray_safe,\n@@ -1522,7 +1522,17 @@ def histogramdd(sample, bins, range=None, normed=None, weights=None, density=Non\n \n \n @derived_from(np)\n-def cov(m, y=None, rowvar=1, bias=0, ddof=None):\n+def cov(\n+    m,\n+    y=None,\n+    rowvar=True,\n+    bias=False,\n+    ddof=None,\n+    fweights=None,\n+    aweights=None,\n+    *,\n+    dtype=None,\n+):\n     # This was copied almost verbatim from np.cov\n     # See numpy license at https://github.com/numpy/numpy/blob/master/LICENSE.txt\n     # or NUMPY_LICENSE.txt within this directory\n@@ -1531,47 +1541,90 @@ def cov(m, y=None, rowvar=1, bias=0, ddof=None):\n \n     # Handles complex arrays too\n     m = asarray(m)\n+\n     if y is None:\n-        dtype = np.result_type(m, np.float64)\n+        dtype = result_type(m, np.float64)\n     else:\n         y = asarray(y)\n-        dtype = np.result_type(m, y, np.float64)\n-    X = array(m, ndmin=2, dtype=dtype)\n+        dtype = result_type(m, y, np.float64)\n \n-    if X.shape[0] == 1:\n-        rowvar = 1\n-    if rowvar:\n-        N = X.shape[1]\n-        axis = 0\n-    else:\n-        N = X.shape[0]\n-        axis = 1\n+    if m.ndim > 2:\n+        raise ValueError(\"m has more than 2 dimensions\")\n+    if y is not None and y.ndim > 2:\n+        raise ValueError(\"y has more than 2 dimensions\")\n+\n+    X = array(m, ndmin=2, dtype=dtype)\n \n-    # check ddof\n     if ddof is None:\n-        if bias == 0:\n-            ddof = 1\n+        ddof = 1 if bias == 0 else 0\n+\n+    if not rowvar and m.ndim != 1:\n+        X = X.T\n+    if X.shape[0] == 0:\n+        return array([]).reshape(0, 0)\n+    if y is not None:\n+        y = array(y, ndmin=2, dtype=dtype)\n+        if not rowvar and y.shape[0] != 1:\n+            y = y.T\n+        X = concatenate((X, y), axis=0)\n+\n+    # Get the product of frequencies and weights\n+    w = None\n+    if fweights is not None:\n+        fweights = asarray(fweights, dtype=float)\n+        if not (fweights == around(fweights)).all():\n+            raise TypeError(\"fweights must be integer\")\n+        if fweights.ndim > 1:\n+            raise RuntimeError(\"cannot handle multidimensional fweights\")\n+        if fweights.shape[0] != X.shape[1]:\n+            raise RuntimeError(\"incompatible numbers of samples and fweights\")\n+        if (fweights < 0).any():\n+            raise ValueError(\"fweights cannot be negative\")\n+        w = fweights\n+    if aweights is not None:\n+        aweights = asarray(aweights, dtype=float)\n+        if aweights.ndim > 1:\n+            raise RuntimeError(\"cannot handle multidimensional aweights\")\n+        if aweights.shape[0] != X.shape[1]:\n+            raise RuntimeError(\"incompatible numbers of samples and aweights\")\n+        if any(aweights < 0):\n+            raise ValueError(\"aweights cannot be negative\")\n+        if w is None:\n+            w = aweights\n         else:\n-            ddof = 0\n-    fact = float(N - ddof)\n+            w *= aweights\n+\n+    avg, w_sum = average(X, axis=1, weights=w, returned=True)\n+    w_sum = w_sum[0]\n+\n+    # Determine the normalization\n+    if w is None:\n+        fact = X.shape[1] - ddof\n+    elif ddof == 0:\n+        fact = w_sum\n+    elif aweights is None:\n+        fact = w_sum - ddof\n+    else:\n+        fact = w_sum - ddof * sum(w * aweights) / w_sum\n+\n     if fact <= 0:\n         warnings.warn(\"Degrees of freedom <= 0 for slice\", RuntimeWarning)\n         fact = 0.0\n \n-    if y is not None:\n-        y = array(y, ndmin=2, dtype=dtype)\n-        X = concatenate((X, y), axis)\n-\n-    X = X - X.mean(axis=1 - axis, keepdims=True)\n-    if not rowvar:\n-        return (dot(X.T, X.conj()) / fact).squeeze()\n+    X -= avg[:, None]\n+    if w is None:\n+        X_T = X.T\n     else:\n-        return (dot(X, X.T.conj()) / fact).squeeze()\n+        X_T = (X * w).T\n+    c = dot(X, X_T.conj())\n+    c *= true_divide(1, fact)\n+    return c.squeeze()\n \n \n @derived_from(np)\n def corrcoef(x, y=None, rowvar=1):\n     c = cov(x, y, rowvar)\n+\n     if c.shape == ():\n         return c / c\n     d = diag(c)"
+  },
+  {
+   "filename": "dask/array/tests/test_routines.py",
+   "status": "modified",
+   "additions": 105,
+   "deletions": 2,
+   "patch": "@@ -15,8 +15,8 @@\n np = pytest.importorskip(\"numpy\")\n \n import dask.array as da\n-from dask.array.numpy_compat import NUMPY_GE_200, AxisError\n-from dask.array.utils import assert_eq, same_keys\n+from dask.array.numpy_compat import NUMPY_GE_200, NUMPY_GE_220, AxisError\n+from dask.array.utils import allclose, assert_eq, same_keys\n \n if da._array_expr_enabled():\n     pytest.skip(\"parametrize using unsupported functions\", allow_module_level=True)\n@@ -1237,6 +1237,102 @@ def test_cov():\n         da.cov(d, ddof=1.5)\n \n \n+@pytest.mark.skipif(\n+    not NUMPY_GE_220, reason=\"fweights is not an kwarg prior to numpy 2.2\"\n+)\n+def test_cov_fweights():\n+    x1 = da.array([[0, 2], [1, 1], [2, 0]]).T\n+    res1 = da.array([[1.0, -1.0], [-1.0, 1.0]])\n+    x2 = da.array([0.0, 1.0, 2.0], ndmin=2)\n+    frequencies = da.array([1, 4, 1])\n+    x2_repeats = da.array([[0.0], [1.0], [1.0], [1.0], [1.0], [2.0]]).T\n+    res2 = da.array([[0.4, -0.4], [-0.4, 0.4]])\n+    unit_frequencies = np.ones(3, dtype=np.int_)\n+\n+    assert allclose(da.cov(x2, fweights=frequencies), da.cov(x2_repeats))\n+    assert allclose(da.cov(x1, fweights=frequencies), res2)\n+    assert allclose(da.cov(x1, fweights=unit_frequencies), res1)\n+\n+    nonint = frequencies + 0.5\n+    with pytest.raises(TypeError):\n+        da.cov(x1, fweights=nonint)\n+\n+    f = da.ones((2, 3), dtype=np.int_)\n+    with pytest.raises(RuntimeError):\n+        da.cov(x1, fweights=f)\n+\n+    f = da.ones(2, dtype=np.int_)\n+    with pytest.raises(RuntimeError):\n+        da.cov(x1, fweights=f)\n+\n+    f = -1 * np.ones(3, dtype=np.int_)\n+    with pytest.raises(ValueError):\n+        da.cov(x1, fweights=f)\n+\n+\n+@pytest.mark.skipif(\n+    not NUMPY_GE_220, reason=\"aweights is not an kwarg prior to numpy 2.2\"\n+)\n+def test_cov_aweights():\n+    x1 = da.array([[0, 2], [1, 1], [2, 0]]).T\n+    res1 = da.array([[1.0, -1.0], [-1.0, 1.0]])\n+\n+    # Test basic functionality with aweights\n+    aweights = da.array([0.5, 2.0, 0.5])  # Analytical weights\n+    unit_aweights = np.ones(3, dtype=np.float64)\n+\n+    # With unit weights, should match unweighted result\n+    assert allclose(da.cov(x1, aweights=unit_aweights), res1)\n+\n+    # Test that aweights affects the covariance calculation\n+    weighted_result = da.cov(x1, aweights=aweights)\n+    unweighted_result = da.cov(x1)\n+    # Results should be different when using non-unit weights\n+    assert not allclose(weighted_result, unweighted_result)\n+\n+    # Test with different weight patterns\n+    equal_weights = da.array([1.0, 1.0, 1.0])\n+    assert allclose(da.cov(x1, aweights=equal_weights), da.cov(x1))\n+\n+    # Test error conditions\n+    # Negative weights should raise ValueError\n+    negative_weights = da.array([-0.5, 1.0, 1.0])\n+    with pytest.raises(ValueError):\n+        da.cov(x1, aweights=negative_weights)\n+\n+    # Multidimensional aweights should raise RuntimeError\n+    multidim_weights = da.ones((2, 3), dtype=np.float64)\n+    with pytest.raises(RuntimeError):\n+        da.cov(x1, aweights=multidim_weights)\n+\n+    # Wrong length aweights should raise RuntimeError\n+    wrong_length_weights = da.ones(2, dtype=np.float64)\n+    with pytest.raises(RuntimeError):\n+        da.cov(x1, aweights=wrong_length_weights)\n+\n+\n+@pytest.mark.skipif(\n+    not NUMPY_GE_220, reason=\"fweights and aweights are not kwargs prior to numpy 2.2\"\n+)\n+def test_cov_fweights_aweights_combined():\n+    x1 = da.array([[0, 2], [1, 1], [2, 0]]).T\n+\n+    # Test combining both frequency and analytical weights\n+    fweights = da.array([1, 2, 1])  # Frequency weights (integers)\n+    aweights = da.array([0.5, 1.0, 2.0])  # Analytical weights (floats)\n+\n+    # Should work without error when both are provided\n+    result = da.cov(x1, fweights=fweights, aweights=aweights)\n+    assert result.shape == (2, 2)\n+\n+    # Result should be different from using either weight alone\n+    result_f_only = da.cov(x1, fweights=fweights)\n+    result_a_only = da.cov(x1, aweights=aweights)\n+\n+    assert not allclose(result, result_f_only)\n+    assert not allclose(result, result_a_only)\n+\n+\n def test_corrcoef():\n     x = np.arange(56).reshape((7, 8))\n     d = da.from_array(x, chunks=(4, 4))\n@@ -1251,6 +1347,13 @@ def test_corrcoef():\n     assert_eq(da.corrcoef(d, e), np.corrcoef(x, y))\n     assert_eq(da.corrcoef(e, d), np.corrcoef(y, x))\n \n+    d = da.array([[1, 2]])\n+    x = np.array([[1, 2]])\n+\n+    if NUMPY_GE_220:\n+        with pytest.warns(RuntimeWarning):\n+            assert_eq(da.corrcoef(d, rowvar=False), np.corrcoef(x, rowvar=False))\n+\n \n def test_round():\n     x = np.random.default_rng().random(10)"
+  },
+  {
+   "filename": "dask/dataframe/tests/test_dataframe.py",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 1,
+   "patch": "@@ -3664,7 +3664,7 @@ def test_inplace_operators():\n     \"idx\",\n     [\n         np.arange(100),\n-        sorted(np.random.random(size=100)),  # type: ignore[type-var]\n+        sorted(np.random.random(size=100)),\n         pd.date_range(\"20150101\", periods=100),\n     ],\n )"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2399643100,
+   "path": "dask/array/tests/test_routines.py",
+   "line": 1256,
+   "start_line": null,
+   "original_line": 1252,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Would something like this be possible, to ensure we match NumPy?\n\n```\nresult = da.cov(x2, fweights=frequencies)\nexpected = np.cov(x2.compute(), fweights=frequencies.compute())\nassert_eq(result, expected)\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12079#discussion_r2399643100",
+   "commit_id": "c7d5966d9fc41c14d9b41a971ba244e8655a3d78",
+   "original_commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "diff_hunk": "@@ -1237,6 +1237,102 @@ def test_cov():\n         da.cov(d, ddof=1.5)\n \n \n+@pytest.mark.skipif(\n+    not NUMPY_GE_220, reason=\"fweights is not an kwarg prior to numpy 2.2\"\n+)\n+def test_cov_fweights():\n+    x1 = da.array([[0, 2], [1, 1], [2, 0]]).T\n+    res1 = da.array([[1.0, -1.0], [-1.0, 1.0]])\n+    x2 = da.array([0.0, 1.0, 2.0], ndmin=2)\n+    frequencies = da.array([1, 4, 1])\n+    x2_repeats = da.array([[0.0], [1.0], [1.0], [1.0], [1.0], [2.0]]).T\n+    res2 = da.array([[0.4, -0.4], [-0.4, 0.4]])\n+    unit_frequencies = np.ones(3, dtype=np.int_)\n+\n+    assert allclose(da.cov(x2, fweights=frequencies), da.cov(x2_repeats))"
+  },
+  {
+   "id": 2399652603,
+   "path": "dask/array/routines.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 1575,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Can `fweights` be a large (potentially distribute) array? If so, this round and `.all` might be expensive.\n\nI'd recommend moving this check if it might cause problems.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12079#discussion_r2399652603",
+   "commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "original_commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "diff_hunk": "@@ -1531,47 +1541,90 @@ def cov(m, y=None, rowvar=1, bias=0, ddof=None):\n \n     # Handles complex arrays too\n     m = asarray(m)\n+\n     if y is None:\n-        dtype = np.result_type(m, np.float64)\n+        dtype = result_type(m, np.float64)\n     else:\n         y = asarray(y)\n-        dtype = np.result_type(m, y, np.float64)\n-    X = array(m, ndmin=2, dtype=dtype)\n+        dtype = result_type(m, y, np.float64)\n \n-    if X.shape[0] == 1:\n-        rowvar = 1\n-    if rowvar:\n-        N = X.shape[1]\n-        axis = 0\n-    else:\n-        N = X.shape[0]\n-        axis = 1\n+    if m.ndim > 2:\n+        raise ValueError(\"m has more than 2 dimensions\")\n+    if y is not None and y.ndim > 2:\n+        raise ValueError(\"y has more than 2 dimensions\")\n+\n+    X = array(m, ndmin=2, dtype=dtype)\n \n-    # check ddof\n     if ddof is None:\n-        if bias == 0:\n-            ddof = 1\n+        ddof = 1 if bias == 0 else 0\n+\n+    if not rowvar and m.ndim != 1:\n+        X = X.T\n+    if X.shape[0] == 0:\n+        return array([]).reshape(0, 0)\n+    if y is not None:\n+        y = array(y, ndmin=2, dtype=dtype)\n+        if not rowvar and y.shape[0] != 1:\n+            y = y.T\n+        X = concatenate((X, y), axis=0)\n+\n+    # Get the product of frequencies and weights\n+    w = None\n+    if fweights is not None:\n+        fweights = asarray(fweights, dtype=float)\n+        if not (fweights == around(fweights)).all():"
+  }
+ ],
+ "comments_other_revisions": [],
+ "replies": [
+  {
+   "id": 2399654717,
+   "path": "dask/array/routines.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 1575,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Same for the check on `aweights` below.",
+   "in_reply_to_id": 2399652603,
+   "html_url": "https://github.com/dask/dask/pull/12079#discussion_r2399654717",
+   "commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "original_commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "diff_hunk": "@@ -1531,47 +1541,90 @@ def cov(m, y=None, rowvar=1, bias=0, ddof=None):\n \n     # Handles complex arrays too\n     m = asarray(m)\n+\n     if y is None:\n-        dtype = np.result_type(m, np.float64)\n+        dtype = result_type(m, np.float64)\n     else:\n         y = asarray(y)\n-        dtype = np.result_type(m, y, np.float64)\n-    X = array(m, ndmin=2, dtype=dtype)\n+        dtype = result_type(m, y, np.float64)\n \n-    if X.shape[0] == 1:\n-        rowvar = 1\n-    if rowvar:\n-        N = X.shape[1]\n-        axis = 0\n-    else:\n-        N = X.shape[0]\n-        axis = 1\n+    if m.ndim > 2:\n+        raise ValueError(\"m has more than 2 dimensions\")\n+    if y is not None and y.ndim > 2:\n+        raise ValueError(\"y has more than 2 dimensions\")\n+\n+    X = array(m, ndmin=2, dtype=dtype)\n \n-    # check ddof\n     if ddof is None:\n-        if bias == 0:\n-            ddof = 1\n+        ddof = 1 if bias == 0 else 0\n+\n+    if not rowvar and m.ndim != 1:\n+        X = X.T\n+    if X.shape[0] == 0:\n+        return array([]).reshape(0, 0)\n+    if y is not None:\n+        y = array(y, ndmin=2, dtype=dtype)\n+        if not rowvar and y.shape[0] != 1:\n+            y = y.T\n+        X = concatenate((X, y), axis=0)\n+\n+    # Get the product of frequencies and weights\n+    w = None\n+    if fweights is not None:\n+        fweights = asarray(fweights, dtype=float)\n+        if not (fweights == around(fweights)).all():"
+  },
+  {
+   "id": 2399987338,
+   "path": "dask/array/tests/test_routines.py",
+   "line": 1256,
+   "start_line": null,
+   "original_line": 1252,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Yep, added this assertion. Thanks!",
+   "in_reply_to_id": 2399643100,
+   "html_url": "https://github.com/dask/dask/pull/12079#discussion_r2399987338",
+   "commit_id": "c7d5966d9fc41c14d9b41a971ba244e8655a3d78",
+   "original_commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "diff_hunk": "@@ -1237,6 +1237,102 @@ def test_cov():\n         da.cov(d, ddof=1.5)\n \n \n+@pytest.mark.skipif(\n+    not NUMPY_GE_220, reason=\"fweights is not an kwarg prior to numpy 2.2\"\n+)\n+def test_cov_fweights():\n+    x1 = da.array([[0, 2], [1, 1], [2, 0]]).T\n+    res1 = da.array([[1.0, -1.0], [-1.0, 1.0]])\n+    x2 = da.array([0.0, 1.0, 2.0], ndmin=2)\n+    frequencies = da.array([1, 4, 1])\n+    x2_repeats = da.array([[0.0], [1.0], [1.0], [1.0], [1.0], [2.0]]).T\n+    res2 = da.array([[0.4, -0.4], [-0.4, 0.4]])\n+    unit_frequencies = np.ones(3, dtype=np.int_)\n+\n+    assert allclose(da.cov(x2, fweights=frequencies), da.cov(x2_repeats))"
+  },
+  {
+   "id": 2401946149,
+   "path": "dask/array/routines.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 1575,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Both weights are 1-D arrays with the same number of observations as the input 1-D or 2-D array, so yes it could be distributed. ",
+   "in_reply_to_id": 2399652603,
+   "html_url": "https://github.com/dask/dask/pull/12079#discussion_r2401946149",
+   "commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "original_commit_id": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+   "diff_hunk": "@@ -1531,47 +1541,90 @@ def cov(m, y=None, rowvar=1, bias=0, ddof=None):\n \n     # Handles complex arrays too\n     m = asarray(m)\n+\n     if y is None:\n-        dtype = np.result_type(m, np.float64)\n+        dtype = result_type(m, np.float64)\n     else:\n         y = asarray(y)\n-        dtype = np.result_type(m, y, np.float64)\n-    X = array(m, ndmin=2, dtype=dtype)\n+        dtype = result_type(m, y, np.float64)\n \n-    if X.shape[0] == 1:\n-        rowvar = 1\n-    if rowvar:\n-        N = X.shape[1]\n-        axis = 0\n-    else:\n-        N = X.shape[0]\n-        axis = 1\n+    if m.ndim > 2:\n+        raise ValueError(\"m has more than 2 dimensions\")\n+    if y is not None and y.ndim > 2:\n+        raise ValueError(\"y has more than 2 dimensions\")\n+\n+    X = array(m, ndmin=2, dtype=dtype)\n \n-    # check ddof\n     if ddof is None:\n-        if bias == 0:\n-            ddof = 1\n+        ddof = 1 if bias == 0 else 0\n+\n+    if not rowvar and m.ndim != 1:\n+        X = X.T\n+    if X.shape[0] == 0:\n+        return array([]).reshape(0, 0)\n+    if y is not None:\n+        y = array(y, ndmin=2, dtype=dtype)\n+        if not rowvar and y.shape[0] != 1:\n+            y = y.T\n+        X = concatenate((X, y), axis=0)\n+\n+    # Get the product of frequencies and weights\n+    w = None\n+    if fweights is not None:\n+        fweights = asarray(fweights, dtype=float)\n+        if not (fweights == around(fweights)).all():"
+  }
+ ]
+}

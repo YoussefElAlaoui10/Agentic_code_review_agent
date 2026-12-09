@@ -1,0 +1,107 @@
+{
+ "number": 12104,
+ "repo": "dask/dask",
+ "title": "ensure that the shard shape is used as the default chunk shape for sharded Zarr arrays",
+ "body": "Zarr V3 added the `shards` attribute to Zarr arrays. When the `shards` attribute is not `None` it defines the smallest unit of the array that is safe to write concurrently (outside of exceptional circumstances). Thus for these Zarr arrays the default chunk size of a dask array should be the shard shape (or an integer multiple of the shard shape). \r\n\r\nThis PR changes the behavior of `from_array` to check for a `shards` attribute, and if it is present, uses that attribute as the `chunks` parameter if `chunks` was previously set to `auto`. This ensures that Zarr arrays have a default dask chunking that is safe for concurrent writes.",
+ "base_sha": "0743e08ae5d6e2a5dde026f09a5a288cc87c4c32",
+ "reviewed_sha": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+ "merged_sha": "06e75c747e7de555547a0724d899af0e726bbaa8",
+ "merged_additions": 32,
+ "reviewed_additions": 31,
+ "files": [
+  {
+   "filename": "dask/array/core.py",
+   "status": "modified",
+   "additions": 12,
+   "deletions": 0,
+   "patch": "@@ -3661,6 +3661,18 @@ def from_array(\n \n     previous_chunks = getattr(x, \"chunks\", None)\n \n+    # As of Zarr 3.x, arrays can have a shards attribute. If present,\n+    # this defines the smallest array region that is safe to write, and\n+    # thus this is a better default than the chunks attribute.\n+    # We check for chunks AND shards to be somewhat specific to Zarr 3.x arrays\n+    if (\n+        hasattr(x, \"chunks\")\n+        and hasattr(x, \"shards\")\n+        and (x.shards is not None)\n+        and chunks == \"auto\"\n+    ):\n+        chunks = x.shards\n+\n     chunks = normalize_chunks(\n         chunks, x.shape, dtype=x.dtype, previous_chunks=previous_chunks\n     )"
+  },
+  {
+   "filename": "dask/array/tests/test_array_core.py",
+   "status": "modified",
+   "additions": 19,
+   "deletions": 0,
+   "patch": "@@ -5102,6 +5102,25 @@ def test_regular_chunks(data):\n     assert _check_regular_chunks(chunkset) == expected\n \n \n+def test_zarr_shards(tmpdir):\n+    \"\"\"\n+    Test that da.from_array chooses chunks based on\n+    the shard shape of a sharded Zarr array instead of the chunk shape\n+    \"\"\"\n+    zarr = pytest.importorskip(\n+        \"zarr\", minversion=\"3\", reason=\"Zarr 3 or higher needed for sharding\"\n+    )\n+    shape = (12,)\n+    z_chunks = (4,)\n+    z_shards = (8,)\n+    z = zarr.create_array(\n+        {}, shape=shape, chunks=z_chunks, shards=z_shards, dtype=\"uint8\"\n+    )\n+\n+    dz = da.from_array(z)\n+    assert dz.chunksize == z_shards\n+\n+\n def test_zarr_chunk_shards_mismatch_warns():\n     \"\"\"\n     Test that calling to_zarr with a dask array with chunks that do not match the"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2451885065,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 3674,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "@d-v-b There is an equivalent change to Xarray that would be good to make: https://github.com/pydata/xarray/blob/19f2973528df7e423aae85184f7c65bf7de9cb2e/xarray/backends/zarr.py#L858",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12104#discussion_r2451885065",
+   "commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "original_commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "diff_hunk": "@@ -3661,6 +3661,18 @@ def from_array(\n \n     previous_chunks = getattr(x, \"chunks\", None)\n \n+    # As of Zarr 3.x, arrays can have a shards attribute. If present,\n+    # this defines the smallest array region that is safe to write, and\n+    # thus this is a better default than the chunks attribute.\n+    # We check for chunks AND shards to be somewhat specific to Zarr 3.x arrays\n+    if (\n+        hasattr(x, \"chunks\")\n+        and hasattr(x, \"shards\")\n+        and (x.shards is not None)\n+        and chunks == \"auto\"\n+    ):\n+        chunks = x.shards"
+  },
+  {
+   "id": 2453045942,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 3674,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Why are we assigning this to `chunks` rather than `previous_chunks`? I'd expect us to handle it the same as `.chunks` on a zarr v2 array.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12104#discussion_r2453045942",
+   "commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "original_commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "diff_hunk": "@@ -3661,6 +3661,18 @@ def from_array(\n \n     previous_chunks = getattr(x, \"chunks\", None)\n \n+    # As of Zarr 3.x, arrays can have a shards attribute. If present,\n+    # this defines the smallest array region that is safe to write, and\n+    # thus this is a better default than the chunks attribute.\n+    # We check for chunks AND shards to be somewhat specific to Zarr 3.x arrays\n+    if (\n+        hasattr(x, \"chunks\")\n+        and hasattr(x, \"shards\")\n+        and (x.shards is not None)\n+        and chunks == \"auto\"\n+    ):\n+        chunks = x.shards"
+  }
+ ],
+ "comments_other_revisions": [],
+ "replies": [
+  {
+   "id": 2453055530,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 3674,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "`previous_chunks` is a _suggestion_ to `normalize_chunks`, which might be ignored in favor of satisfying other constraints like keeping below a memory target. But for sharded arrays, my judgment is that the shard shape defines a safe default value, which is a bit more strict than just a suggestion. Any multiple of the shard shape would work as well, but I don't think there's way to tell `normalize_chunks` \"only use multiples of this chunk shape\"?",
+   "in_reply_to_id": 2453045942,
+   "html_url": "https://github.com/dask/dask/pull/12104#discussion_r2453055530",
+   "commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "original_commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "diff_hunk": "@@ -3661,6 +3661,18 @@ def from_array(\n \n     previous_chunks = getattr(x, \"chunks\", None)\n \n+    # As of Zarr 3.x, arrays can have a shards attribute. If present,\n+    # this defines the smallest array region that is safe to write, and\n+    # thus this is a better default than the chunks attribute.\n+    # We check for chunks AND shards to be somewhat specific to Zarr 3.x arrays\n+    if (\n+        hasattr(x, \"chunks\")\n+        and hasattr(x, \"shards\")\n+        and (x.shards is not None)\n+        and chunks == \"auto\"\n+    ):\n+        chunks = x.shards"
+  },
+  {
+   "id": 2453217968,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 3674,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Doesn't `normalize_chunks` determine a multiple of `preferred_chunks` for `\"auto\" ` ",
+   "in_reply_to_id": 2453045942,
+   "html_url": "https://github.com/dask/dask/pull/12104#discussion_r2453217968",
+   "commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "original_commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "diff_hunk": "@@ -3661,6 +3661,18 @@ def from_array(\n \n     previous_chunks = getattr(x, \"chunks\", None)\n \n+    # As of Zarr 3.x, arrays can have a shards attribute. If present,\n+    # this defines the smallest array region that is safe to write, and\n+    # thus this is a better default than the chunks attribute.\n+    # We check for chunks AND shards to be somewhat specific to Zarr 3.x arrays\n+    if (\n+        hasattr(x, \"chunks\")\n+        and hasattr(x, \"shards\")\n+        and (x.shards is not None)\n+        and chunks == \"auto\"\n+    ):\n+        chunks = x.shards"
+  },
+  {
+   "id": 2454456045,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 3674,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "most of the time it does, but it prioritizes the memory limit parameter over keeping chunks contiguous:\r\n\r\n```\r\nchunks = normalize_chunks(\r\n    \"auto\", shape=(300,), previous_chunks=(100,), limit=\"13B\", dtype=np.uint8\r\n)\r\n# chunks are split to fit under the memory limit\r\nassert chunks == ((*((13,) * 23), 1,),)\r\n```\r\n\r\nThat being said, I think using `previous_chunks = shards` is still a better default so I made that change. \r\n\r\nShould we guard against the possibility that the chunk memory limit (which I think is fetched from the global config if `limit=None`) results in splitting shards? I don't think there's currently a way to say \"no limit\", but we could set the limit to the memory size of a single shard. \r\n",
+   "in_reply_to_id": 2453045942,
+   "html_url": "https://github.com/dask/dask/pull/12104#discussion_r2454456045",
+   "commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "original_commit_id": "ba1fb801b59af69ef631e8c67c305ca1070325b2",
+   "diff_hunk": "@@ -3661,6 +3661,18 @@ def from_array(\n \n     previous_chunks = getattr(x, \"chunks\", None)\n \n+    # As of Zarr 3.x, arrays can have a shards attribute. If present,\n+    # this defines the smallest array region that is safe to write, and\n+    # thus this is a better default than the chunks attribute.\n+    # We check for chunks AND shards to be somewhat specific to Zarr 3.x arrays\n+    if (\n+        hasattr(x, \"chunks\")\n+        and hasattr(x, \"shards\")\n+        and (x.shards is not None)\n+        and chunks == \"auto\"\n+    ):\n+        chunks = x.shards"
+  }
+ ]
+}

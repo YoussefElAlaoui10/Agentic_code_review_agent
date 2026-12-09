@@ -1,0 +1,1201 @@
+{
+  "provider": "fake",
+  "fake_latency_s": 0.1,
+  "provider_detail": "offline fake model (no credentials configured; set REVIEWER_ENDPOINTS, ANTHROPIC_API_KEY or OPENAI_API_KEY)",
+  "model": "",
+  "min_confidence": 0.6,
+  "concurrency": 3,
+  "cases": 20,
+  "labels_total": 42,
+  "unreachable_labels": 0,
+  "predictions_total": 0,
+  "reviewer_failures": 0,
+  "overall": {
+    "name": "overall",
+    "tp": 0,
+    "fp": 0,
+    "fn": 42,
+    "support": 42,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "missed": [
+      {
+        "where": "dask/array/core.py:1732",
+        "category": "bug",
+        "note": "__array__ starts raising for copy=False with no deprecation period"
+      },
+      {
+        "where": "dask/array/core.py:1311",
+        "category": "style",
+        "note": "speculative Array-API future-proofing branch should be removed until it is actually needed"
+      },
+      {
+        "where": "dask/array/core.py:1743",
+        "category": "test",
+        "note": "the np.asarray fallback path is untested"
+      },
+      {
+        "where": "dask/array/blockwise.py:273",
+        "category": "style",
+        "note": "isinstance(..., numbers.Real) guard is unnecessary; the intent is just a nan check"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_collection.py:762",
+        "category": "style",
+        "note": "hand-rolled object-like dtype set where pandas.api.types.is_object_dtype exists"
+      },
+      {
+        "where": "dask/base.py:1014",
+        "category": "bug",
+        "note": "zip() over collections and __dask_keys__() without strict=True silently truncates if the lengths disagree"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_expr.py:3821",
+        "category": "bug",
+        "note": "x() is a weakref called twice in the comprehension: the referent can be collected between the isinstance check and the value"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_expr.py:3821",
+        "category": "style",
+        "note": "bare `# type: ignore` with no error code"
+      },
+      {
+        "where": "dask/dataframe/tests/test_pyarrow.py:197",
+        "category": "test",
+        "note": "no assertion that the dtype is still string[pyarrow] after .compute()"
+      },
+      {
+        "where": "dask/dataframe/tests/test_pyarrow.py:187",
+        "category": "style",
+        "note": "test placed in test_pyarrow.py instead of test_string_accessor.py where the other str.split tests live"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_str_accessor.py:193",
+        "category": "style",
+        "note": "explicit type conversions only in the expand branch, where setting dtype in both branches would do"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_expr.py:1044",
+        "category": "bug",
+        "note": "the prepend token is built from self.frame._name, so it is not unique to this Expr and can collide"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_expr.py:1095",
+        "category": "bug",
+        "note": "same non-unique token for the append name"
+      },
+      {
+        "where": "dask/array/routines.py:1575",
+        "category": "perf",
+        "note": "(fweights == around(fweights)).all() rounds and reduces a possibly distributed array on every call"
+      },
+      {
+        "where": "dask/array/tests/test_routines.py:1252",
+        "category": "test",
+        "note": "the test compares dask against dask instead of against numpy, so it cannot catch a shared mistake"
+      },
+      {
+        "where": "dask/array/core.py:3674",
+        "category": "bug",
+        "note": "x.shards is assigned to `chunks` rather than `previous_chunks`, unlike how .chunks is handled for zarr v2 arrays"
+      },
+      {
+        "where": "dask/array/core.py:3889",
+        "category": "bug",
+        "note": "zip(..., strict=False) silently truncates when dask and zarr chunk tuples differ in length; strict=True was requested"
+      },
+      {
+        "where": "dask/array/core.py:3893",
+        "category": "bug",
+        "note": "the `nominal_dask_chunk_size % zw` branch should be unreachable if normalize_chunks honours previous_chunks, so either the branch or normalize_chunks is wrong"
+      },
+      {
+        "where": "dask/array/tests/test_array_core.py:5188",
+        "category": "test",
+        "note": "the test only triggers the warning via array.chunk-size=1; it should cover unaligned dask chunks without that setting"
+      },
+      {
+        "where": "dask/array/reductions.py:1225",
+        "category": "bug",
+        "note": "the `dtype in func_params` test misses numpy.ufunc objects, whose accumulate always accepts dtype"
+      },
+      {
+        "where": "dask/array/reductions.py:1227",
+        "category": "bug",
+        "note": "only np.ufunc.accumulate is special-cased; the other ufunc methods have the same missing-signature problem"
+      },
+      {
+        "where": "dask/array/reductions.py:1226",
+        "category": "style",
+        "note": "the workaround has no comment linking the numpy issue it works around"
+      },
+      {
+        "where": "dask/dataframe/dask_expr/_concat.py:69",
+        "category": "style",
+        "note": "local `import pandas as pd` duplicates the module-level import"
+      },
+      {
+        "where": "dask/_task_spec.py:779",
+        "category": "style",
+        "note": "the nout-mismatch error does not name the offending function, which the available dependencies would allow"
+      },
+      {
+        "where": "dask/tests/test_delayed.py:985",
+        "category": "test",
+        "note": "duplicate test: no meaningful difference from the preceding one"
+      },
+      {
+        "where": "dask/array/core.py:5752",
+        "category": "bug",
+        "note": "**kwargs is silently discarded instead of being forwarded to h5py.File.create_dataset"
+      },
+      {
+        "where": "dask/array/core.py:5813",
+        "category": "bug",
+        "note": "expanduser().resolve() is untested, absent from the non-VDS path, and breaks when workers and client disagree on home directories/symlinks"
+      },
+      {
+        "where": "dask/array/core.py:5704",
+        "category": "style",
+        "note": "new `distributed` parameter is undocumented and its name collides with dask.distributed; 'vds' was requested"
+      },
+      {
+        "where": "dask/array/core.py:5741",
+        "category": "style",
+        "note": "leftover debug `print(args)`"
+      },
+      {
+        "where": "dask/array/core.py:5768-5770",
+        "category": "style",
+        "note": "to_hdf5_distributed is badly named and its docstring does not say why one would use it (two comments, same definition)"
+      },
+      {
+        "where": "dask/array/tests/test_array_core.py:2491",
+        "category": "style",
+        "note": "use the tmp_path pytest fixture instead of tmpfile"
+      },
+      {
+        "where": "dask/array/tests/test_array_core.py:2506",
+        "category": "test",
+        "note": "no test for moving the VDS and its chunks after writing, which would expose relative vs absolute paths in the VDS"
+      },
+      {
+        "where": "dask/array/linalg.py:1291",
+        "category": "perf",
+        "note": "_conj_transpose conjugates unconditionally, doing needless work for real dtypes"
+      },
+      {
+        "where": "dask/array/core.py:1",
+        "category": "style",
+        "note": "`# mypy: ignore-errors` silences type checking for the whole module"
+      },
+      {
+        "where": "dask/array/core.py:3466",
+        "category": "style",
+        "note": "chunks annotated `Any`, which adds no information"
+      },
+      {
+        "where": "dask/array/core.py:3673",
+        "category": "style",
+        "note": "`# type: ignore[unreachable]` shows the annotation contradicts the docstring and the code"
+      },
+      {
+        "where": "dask/array/rechunk.py:273",
+        "category": "style",
+        "note": "chunks annotated `Any`, which adds no information"
+      },
+      {
+        "where": "dask/array/core.py:3470-3477",
+        "category": "style",
+        "note": "from_array's signature is under-annotated: chunks takes a bare `str` where Literal['auto'] is meant and untyped containers, and asarray, fancy and inline_array are `Any` instead of bool (4 comments)"
+      },
+      {
+        "where": "dask/array/core.py:3677",
+        "category": "style",
+        "note": "`# type: ignore[unreachable]` marks a branch the annotation says cannot happen; the code path should be removed or the annotation fixed"
+      },
+      {
+        "where": "dask/array/core.py:3704",
+        "category": "style",
+        "note": "bare `# type: ignore[assignment]` instead of declaring dsk's type"
+      },
+      {
+        "where": "dask/array/rechunk.py:272",
+        "category": "style",
+        "note": "same over-loose chunks annotation as from_array"
+      },
+      {
+        "where": "dask/array/rechunk.py:355",
+        "category": "style",
+        "note": "`# type: ignore[arg-type]` on len(chunks) instead of narrowing the type"
+      }
+    ],
+    "spurious": []
+  },
+  "by_category": {
+    "bug": {
+      "name": "bug",
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "support": 12,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "missed": [
+        {
+          "where": "dask/array/core.py:1732",
+          "category": "bug",
+          "note": "__array__ starts raising for copy=False with no deprecation period"
+        },
+        {
+          "where": "dask/base.py:1014",
+          "category": "bug",
+          "note": "zip() over collections and __dask_keys__() without strict=True silently truncates if the lengths disagree"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_expr.py:3821",
+          "category": "bug",
+          "note": "x() is a weakref called twice in the comprehension: the referent can be collected between the isinstance check and the value"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_expr.py:1044",
+          "category": "bug",
+          "note": "the prepend token is built from self.frame._name, so it is not unique to this Expr and can collide"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_expr.py:1095",
+          "category": "bug",
+          "note": "same non-unique token for the append name"
+        },
+        {
+          "where": "dask/array/core.py:3674",
+          "category": "bug",
+          "note": "x.shards is assigned to `chunks` rather than `previous_chunks`, unlike how .chunks is handled for zarr v2 arrays"
+        },
+        {
+          "where": "dask/array/core.py:3889",
+          "category": "bug",
+          "note": "zip(..., strict=False) silently truncates when dask and zarr chunk tuples differ in length; strict=True was requested"
+        },
+        {
+          "where": "dask/array/core.py:3893",
+          "category": "bug",
+          "note": "the `nominal_dask_chunk_size % zw` branch should be unreachable if normalize_chunks honours previous_chunks, so either the branch or normalize_chunks is wrong"
+        },
+        {
+          "where": "dask/array/reductions.py:1225",
+          "category": "bug",
+          "note": "the `dtype in func_params` test misses numpy.ufunc objects, whose accumulate always accepts dtype"
+        },
+        {
+          "where": "dask/array/reductions.py:1227",
+          "category": "bug",
+          "note": "only np.ufunc.accumulate is special-cased; the other ufunc methods have the same missing-signature problem"
+        },
+        {
+          "where": "dask/array/core.py:5752",
+          "category": "bug",
+          "note": "**kwargs is silently discarded instead of being forwarded to h5py.File.create_dataset"
+        },
+        {
+          "where": "dask/array/core.py:5813",
+          "category": "bug",
+          "note": "expanduser().resolve() is untested, absent from the non-VDS path, and breaks when workers and client disagree on home directories/symlinks"
+        }
+      ],
+      "spurious": []
+    },
+    "style": {
+      "name": "style",
+      "tp": 0,
+      "fp": 0,
+      "fn": 22,
+      "support": 22,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "missed": [
+        {
+          "where": "dask/array/core.py:1311",
+          "category": "style",
+          "note": "speculative Array-API future-proofing branch should be removed until it is actually needed"
+        },
+        {
+          "where": "dask/array/blockwise.py:273",
+          "category": "style",
+          "note": "isinstance(..., numbers.Real) guard is unnecessary; the intent is just a nan check"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_collection.py:762",
+          "category": "style",
+          "note": "hand-rolled object-like dtype set where pandas.api.types.is_object_dtype exists"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_expr.py:3821",
+          "category": "style",
+          "note": "bare `# type: ignore` with no error code"
+        },
+        {
+          "where": "dask/dataframe/tests/test_pyarrow.py:187",
+          "category": "style",
+          "note": "test placed in test_pyarrow.py instead of test_string_accessor.py where the other str.split tests live"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_str_accessor.py:193",
+          "category": "style",
+          "note": "explicit type conversions only in the expand branch, where setting dtype in both branches would do"
+        },
+        {
+          "where": "dask/array/reductions.py:1226",
+          "category": "style",
+          "note": "the workaround has no comment linking the numpy issue it works around"
+        },
+        {
+          "where": "dask/dataframe/dask_expr/_concat.py:69",
+          "category": "style",
+          "note": "local `import pandas as pd` duplicates the module-level import"
+        },
+        {
+          "where": "dask/_task_spec.py:779",
+          "category": "style",
+          "note": "the nout-mismatch error does not name the offending function, which the available dependencies would allow"
+        },
+        {
+          "where": "dask/array/core.py:5704",
+          "category": "style",
+          "note": "new `distributed` parameter is undocumented and its name collides with dask.distributed; 'vds' was requested"
+        },
+        {
+          "where": "dask/array/core.py:5741",
+          "category": "style",
+          "note": "leftover debug `print(args)`"
+        },
+        {
+          "where": "dask/array/core.py:5768-5770",
+          "category": "style",
+          "note": "to_hdf5_distributed is badly named and its docstring does not say why one would use it (two comments, same definition)"
+        },
+        {
+          "where": "dask/array/tests/test_array_core.py:2491",
+          "category": "style",
+          "note": "use the tmp_path pytest fixture instead of tmpfile"
+        },
+        {
+          "where": "dask/array/core.py:1",
+          "category": "style",
+          "note": "`# mypy: ignore-errors` silences type checking for the whole module"
+        },
+        {
+          "where": "dask/array/core.py:3466",
+          "category": "style",
+          "note": "chunks annotated `Any`, which adds no information"
+        },
+        {
+          "where": "dask/array/core.py:3673",
+          "category": "style",
+          "note": "`# type: ignore[unreachable]` shows the annotation contradicts the docstring and the code"
+        },
+        {
+          "where": "dask/array/rechunk.py:273",
+          "category": "style",
+          "note": "chunks annotated `Any`, which adds no information"
+        },
+        {
+          "where": "dask/array/core.py:3470-3477",
+          "category": "style",
+          "note": "from_array's signature is under-annotated: chunks takes a bare `str` where Literal['auto'] is meant and untyped containers, and asarray, fancy and inline_array are `Any` instead of bool (4 comments)"
+        },
+        {
+          "where": "dask/array/core.py:3677",
+          "category": "style",
+          "note": "`# type: ignore[unreachable]` marks a branch the annotation says cannot happen; the code path should be removed or the annotation fixed"
+        },
+        {
+          "where": "dask/array/core.py:3704",
+          "category": "style",
+          "note": "bare `# type: ignore[assignment]` instead of declaring dsk's type"
+        },
+        {
+          "where": "dask/array/rechunk.py:272",
+          "category": "style",
+          "note": "same over-loose chunks annotation as from_array"
+        },
+        {
+          "where": "dask/array/rechunk.py:355",
+          "category": "style",
+          "note": "`# type: ignore[arg-type]` on len(chunks) instead of narrowing the type"
+        }
+      ],
+      "spurious": []
+    },
+    "test": {
+      "name": "test",
+      "tp": 0,
+      "fp": 0,
+      "fn": 6,
+      "support": 6,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "missed": [
+        {
+          "where": "dask/array/core.py:1743",
+          "category": "test",
+          "note": "the np.asarray fallback path is untested"
+        },
+        {
+          "where": "dask/dataframe/tests/test_pyarrow.py:197",
+          "category": "test",
+          "note": "no assertion that the dtype is still string[pyarrow] after .compute()"
+        },
+        {
+          "where": "dask/array/tests/test_routines.py:1252",
+          "category": "test",
+          "note": "the test compares dask against dask instead of against numpy, so it cannot catch a shared mistake"
+        },
+        {
+          "where": "dask/array/tests/test_array_core.py:5188",
+          "category": "test",
+          "note": "the test only triggers the warning via array.chunk-size=1; it should cover unaligned dask chunks without that setting"
+        },
+        {
+          "where": "dask/tests/test_delayed.py:985",
+          "category": "test",
+          "note": "duplicate test: no meaningful difference from the preceding one"
+        },
+        {
+          "where": "dask/array/tests/test_array_core.py:2506",
+          "category": "test",
+          "note": "no test for moving the VDS and its chunks after writing, which would expose relative vs absolute paths in the VDS"
+        }
+      ],
+      "spurious": []
+    },
+    "perf": {
+      "name": "perf",
+      "tp": 0,
+      "fp": 0,
+      "fn": 2,
+      "support": 2,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "missed": [
+        {
+          "where": "dask/array/routines.py:1575",
+          "category": "perf",
+          "note": "(fweights == around(fweights)).all() rounds and reduces a possibly distributed array on every call"
+        },
+        {
+          "where": "dask/array/linalg.py:1291",
+          "category": "perf",
+          "note": "_conj_transpose conjugates unconditionally, doing needless work for real dtypes"
+        }
+      ],
+      "spurious": []
+    }
+  },
+  "per_case": [
+    {
+      "pr": 11697,
+      "title": "array: Never share buffers after compute()",
+      "labels": 3,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 6,
+      "unreachable_labels": [],
+      "score": {
+        "name": "11697",
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "support": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/core.py:1732",
+            "category": "bug",
+            "note": "__array__ starts raising for copy=False with no deprecation period"
+          },
+          {
+            "where": "dask/array/core.py:1311",
+            "category": "style",
+            "note": "speculative Array-API future-proofing branch should be removed until it is actually needed"
+          },
+          {
+            "where": "dask/array/core.py:1743",
+            "category": "test",
+            "note": "the np.asarray fallback path is untested"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 11769,
+      "title": "Allow unknown chunks in blockwise adjust_chunks",
+      "labels": 1,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 1,
+      "unreachable_labels": [],
+      "score": {
+        "name": "11769",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/blockwise.py:273",
+            "category": "style",
+            "note": "isinstance(..., numbers.Real) guard is unnecessary; the intent is just a nan check"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 11869,
+      "title": "Avoid always parsing list inputs to `DataFrame.isin` as object type numpy arrays",
+      "labels": 1,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 1,
+      "unreachable_labels": [],
+      "score": {
+        "name": "11869",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/dataframe/dask_expr/_collection.py:762",
+            "category": "style",
+            "note": "hand-rolled object-like dtype set where pandas.api.types.is_object_dtype exists"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 11887,
+      "title": "Fix persisting multiple DFs at the same time",
+      "labels": 3,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 3,
+      "unreachable_labels": [],
+      "score": {
+        "name": "11887",
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "support": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/base.py:1014",
+            "category": "bug",
+            "note": "zip() over collections and __dask_keys__() without strict=True silently truncates if the lengths disagree"
+          },
+          {
+            "where": "dask/dataframe/dask_expr/_expr.py:3821",
+            "category": "bug",
+            "note": "x() is a weakref called twice in the comprehension: the referent can be collected between the isinstance check and the value"
+          },
+          {
+            "where": "dask/dataframe/dask_expr/_expr.py:3821",
+            "category": "style",
+            "note": "bare `# type: ignore` with no error code"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 11956,
+      "title": "Fix dtype preservation in str.split for string[pyarrow]",
+      "labels": 3,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "11956",
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "support": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/dataframe/tests/test_pyarrow.py:197",
+            "category": "test",
+            "note": "no assertion that the dtype is still string[pyarrow] after .compute()"
+          },
+          {
+            "where": "dask/dataframe/tests/test_pyarrow.py:187",
+            "category": "style",
+            "note": "test placed in test_pyarrow.py instead of test_string_accessor.py where the other str.split tests live"
+          },
+          {
+            "where": "dask/dataframe/dask_expr/_str_accessor.py:193",
+            "category": "style",
+            "note": "explicit type conversions only in the expand branch, where setting dtype in both branches would do"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 11965,
+      "title": "CreateOverlappingPartitions: Add before and after to prepend name",
+      "labels": 2,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "11965",
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/dataframe/dask_expr/_expr.py:1044",
+            "category": "bug",
+            "note": "the prepend token is built from self.frame._name, so it is not unique to this Expr and can collide"
+          },
+          {
+            "where": "dask/dataframe/dask_expr/_expr.py:1095",
+            "category": "bug",
+            "note": "same non-unique token for the append name"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12079,
+      "title": "Numpy 2.2 updates for cov function with tests",
+      "labels": 2,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 6,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12079",
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/routines.py:1575",
+            "category": "perf",
+            "note": "(fweights == around(fweights)).all() rounds and reduces a possibly distributed array on every call"
+          },
+          {
+            "where": "dask/array/tests/test_routines.py:1252",
+            "category": "test",
+            "note": "the test compares dask against dask instead of against numpy, so it cannot catch a shared mistake"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12103,
+      "title": "Fix reify to handle sparse arrays and other objects without __len__",
+      "labels": 0,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 4,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12103",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12104,
+      "title": "ensure that the shard shape is used as the default chunk shape for sharded Zarr arrays",
+      "labels": 1,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12104",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/core.py:3674",
+            "category": "bug",
+            "note": "x.shards is assigned to `chunks` rather than `previous_chunks`, unlike how .chunks is handled for zarr v2 arrays"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12106,
+      "title": "use integer multiple of shard shape when rechunking in to_zarr",
+      "labels": 3,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12106",
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "support": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/core.py:3889",
+            "category": "bug",
+            "note": "zip(..., strict=False) silently truncates when dask and zarr chunk tuples differ in length; strict=True was requested"
+          },
+          {
+            "where": "dask/array/core.py:3893",
+            "category": "bug",
+            "note": "the `nominal_dask_chunk_size % zw` branch should be unreachable if normalize_chunks honours previous_chunks, so either the branch or normalize_chunks is wrong"
+          },
+          {
+            "where": "dask/array/tests/test_array_core.py:5188",
+            "category": "test",
+            "note": "the test only triggers the warning via array.chunk-size=1; it should cover unaligned dask chunks without that setting"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12118,
+      "title": "Handle builtins in dask.array.cumreduction",
+      "labels": 1,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 1,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12118",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/reductions.py:1225",
+            "category": "bug",
+            "note": "the `dtype in func_params` test misses numpy.ufunc objects, whose accumulate always accepts dtype"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12119,
+      "title": "Fix ufunc in dask.array.cumreduction",
+      "labels": 2,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12119",
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/reductions.py:1227",
+            "category": "bug",
+            "note": "only np.ufunc.accumulate is special-cased; the other ufunc methods have the same missing-signature problem"
+          },
+          {
+            "where": "dask/array/reductions.py:1226",
+            "category": "style",
+            "note": "the workaround has no comment linking the numpy issue it works around"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12181,
+      "title": "Refactor: Bag module improvement",
+      "labels": 0,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 1,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12181",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12185,
+      "title": "fix(dataframe): Handle empty concat edge cases to prevent IndexError #12147",
+      "labels": 1,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 1,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12185",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/dataframe/dask_expr/_concat.py:69",
+            "category": "style",
+            "note": "local `import pandas as pd` duplicates the module-level import"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12221,
+      "title": "Better CPU affinity detection",
+      "labels": 0,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 4,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12221",
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "support": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12297,
+      "title": "Add nout mismatch TypeError for gh-12295",
+      "labels": 2,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12297",
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "support": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/_task_spec.py:779",
+            "category": "style",
+            "note": "the nout-mismatch error does not name the offending function, which the available dependencies would allow"
+          },
+          {
+            "where": "dask/tests/test_delayed.py:985",
+            "category": "test",
+            "note": "duplicate test: no meaningful difference from the preceding one"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12309,
+      "title": "Support to hdf5 parallel writing with to_hdf5 with HDF5 VDS",
+      "labels": 7,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12309",
+        "tp": 0,
+        "fp": 0,
+        "fn": 7,
+        "support": 7,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/core.py:5752",
+            "category": "bug",
+            "note": "**kwargs is silently discarded instead of being forwarded to h5py.File.create_dataset"
+          },
+          {
+            "where": "dask/array/core.py:5813",
+            "category": "bug",
+            "note": "expanduser().resolve() is untested, absent from the non-VDS path, and breaks when workers and client disagree on home directories/symlinks"
+          },
+          {
+            "where": "dask/array/core.py:5704",
+            "category": "style",
+            "note": "new `distributed` parameter is undocumented and its name collides with dask.distributed; 'vds' was requested"
+          },
+          {
+            "where": "dask/array/core.py:5741",
+            "category": "style",
+            "note": "leftover debug `print(args)`"
+          },
+          {
+            "where": "dask/array/core.py:5768-5770",
+            "category": "style",
+            "note": "to_hdf5_distributed is badly named and its docstring does not say why one would use it (two comments, same definition)"
+          },
+          {
+            "where": "dask/array/tests/test_array_core.py:2491",
+            "category": "style",
+            "note": "use the tmp_path pytest fixture instead of tmpfile"
+          },
+          {
+            "where": "dask/array/tests/test_array_core.py:2506",
+            "category": "test",
+            "note": "no test for moving the VDS and its chunks after writing, which would expose relative vs absolute paths in the VDS"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12348,
+      "title": "Fix cholesky decomposition for complex dtype",
+      "labels": 1,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12348",
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "support": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/linalg.py:1291",
+            "category": "perf",
+            "note": "_conj_transpose conjugates unconditionally, doing needless work for real dtypes"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12429,
+      "title": "Add type annotations for chunks parameter in from_array and rechunk",
+      "labels": 4,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 3,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12429",
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "support": 4,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/core.py:1",
+            "category": "style",
+            "note": "`# mypy: ignore-errors` silences type checking for the whole module"
+          },
+          {
+            "where": "dask/array/core.py:3466",
+            "category": "style",
+            "note": "chunks annotated `Any`, which adds no information"
+          },
+          {
+            "where": "dask/array/core.py:3673",
+            "category": "style",
+            "note": "`# type: ignore[unreachable]` shows the annotation contradicts the docstring and the code"
+          },
+          {
+            "where": "dask/array/rechunk.py:273",
+            "category": "style",
+            "note": "chunks annotated `Any`, which adds no information"
+          }
+        ],
+        "spurious": []
+      }
+    },
+    {
+      "pr": 12453,
+      "title": "Add explicit static type annotations for chunks in from_array and rechunk",
+      "labels": 5,
+      "predictions": 0,
+      "raw": 0,
+      "failures": 0,
+      "chunks": 2,
+      "unreachable_labels": [],
+      "score": {
+        "name": "12453",
+        "tp": 0,
+        "fp": 0,
+        "fn": 5,
+        "support": 5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "missed": [
+          {
+            "where": "dask/array/core.py:3470-3477",
+            "category": "style",
+            "note": "from_array's signature is under-annotated: chunks takes a bare `str` where Literal['auto'] is meant and untyped containers, and asarray, fancy and inline_array are `Any` instead of bool (4 comments)"
+          },
+          {
+            "where": "dask/array/core.py:3677",
+            "category": "style",
+            "note": "`# type: ignore[unreachable]` marks a branch the annotation says cannot happen; the code path should be removed or the annotation fixed"
+          },
+          {
+            "where": "dask/array/core.py:3704",
+            "category": "style",
+            "note": "bare `# type: ignore[assignment]` instead of declaring dsk's type"
+          },
+          {
+            "where": "dask/array/rechunk.py:272",
+            "category": "style",
+            "note": "same over-loose chunks annotation as from_array"
+          },
+          {
+            "where": "dask/array/rechunk.py:355",
+            "category": "style",
+            "note": "`# type: ignore[arg-type]` on len(chunks) instead of narrowing the type"
+          }
+        ],
+        "spurious": []
+      }
+    }
+  ],
+  "scaling": [
+    {
+      "concurrency": 1,
+      "mode": "sequential",
+      "wall_clock_s": 7.283,
+      "stdev_s": 0.001,
+      "speedup": 1.0,
+      "efficiency": 1.0,
+      "peak_overlap": 1,
+      "repeats": 3
+    },
+    {
+      "concurrency": 3,
+      "mode": "parallel",
+      "wall_clock_s": 4.691,
+      "stdev_s": 0.008,
+      "speedup": 1.553,
+      "efficiency": 0.518,
+      "peak_overlap": 3,
+      "repeats": 3
+    },
+    {
+      "concurrency": 6,
+      "mode": "parallel",
+      "wall_clock_s": 4.309,
+      "stdev_s": 0.0,
+      "speedup": 1.69,
+      "efficiency": 0.282,
+      "peak_overlap": 6,
+      "repeats": 3
+    }
+  ]
+}

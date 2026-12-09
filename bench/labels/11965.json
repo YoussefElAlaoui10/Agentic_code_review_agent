@@ -1,0 +1,44 @@
+{
+ "pr": 11965,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/11965",
+ "title": "CreateOverlappingPartitions: Add before and after to prepend name",
+ "base_sha": "7dfc075b62381e14e35c3902b0eb9e7f1d9b28ab",
+ "reviewed_sha": "37eefe301971563b67f1b23b947dbdac85032765",
+ "reviewed_additions": 43,
+ "files": [
+  "dask/dataframe/dask_expr/_expr.py",
+  "dask/dataframe/dask_expr/tests/test_map_partitions_overlap.py"
+ ],
+ "human_comments_on_revision": 3,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/dataframe/dask_expr/_expr.py",
+   "line_start": 1044,
+   "line_end": 1044,
+   "category": "bug",
+   "severity": "medium",
+   "note": "the prepend token is built from self.frame._name, so it is not unique to this Expr and can collide",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/dataframe/dask_expr/_expr.py",
+   "line_start": 1095,
+   "line_end": 1095,
+   "category": "bug",
+   "severity": "medium",
+   "note": "same non-unique token for the append name",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/dataframe/dask_expr/tests/test_map_partitions_overlap.py",
+   "line": 362,
+   "reason_kind": "withdrawn",
+   "reason": "'Non-blocker: ... I don't have any quick suggestions'"
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "reviewer": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/Agentic_code_review_agent",
+               "run", "reviewer-mcp"],
+      "env": {
+        "GITHUB_TOKEN": "ghp_...",
+        "REVIEWER_ENDPOINTS": "http://ep1:8000,http://ep2:8000",
+        "REVIEWER_MODEL": "gemma-4-26b-a4b"
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+ "pr": 12119,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12119",
+ "title": "Fix ufunc in dask.array.cumreduction",
+ "base_sha": "9915a79b0fc0ac4365a35116a13d252cc39c569b",
+ "reviewed_sha": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+ "reviewed_additions": 31,
+ "files": [
+  "dask/array/reductions.py",
+  "dask/array/tests/test_reductions.py"
+ ],
+ "human_comments_on_revision": 3,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/reductions.py",
+   "line_start": 1227,
+   "line_end": 1227,
+   "category": "bug",
+   "severity": "medium",
+   "note": "only np.ufunc.accumulate is special-cased; the other ufunc methods have the same missing-signature problem",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/reductions.py",
+   "line_start": 1226,
+   "line_end": 1226,
+   "category": "style",
+   "severity": "low",
+   "note": "the workaround has no comment linking the numpy issue it works around",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/array/tests/test_reductions.py",
+   "line": 670,
+   "reason_kind": "question",
+   "reason": "'curious why not use np.ufunc directly' is a preference, not a defect"
+  }
+ ]
+}

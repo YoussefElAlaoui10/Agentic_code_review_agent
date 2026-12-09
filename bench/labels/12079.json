@@ -1,0 +1,41 @@
+{
+ "pr": 12079,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12079",
+ "title": "Numpy 2.2 updates for cov function with tests",
+ "base_sha": "6da0e73faaf549ea00b3505709e0abd86b7a3ab3",
+ "reviewed_sha": "446ca6c25cd5275e0bdcb7ecc8784bc1dbb871d7",
+ "reviewed_additions": 189,
+ "files": [
+  ".github/workflows/pre-commit.yml",
+  "continuous_integration/environment-3.11.yaml",
+  "dask/array/numpy_compat.py",
+  "dask/array/routines.py",
+  "dask/array/tests/test_routines.py",
+  "dask/dataframe/tests/test_dataframe.py"
+ ],
+ "human_comments_on_revision": 2,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/routines.py",
+   "line_start": 1575,
+   "line_end": 1575,
+   "category": "perf",
+   "severity": "medium",
+   "note": "(fweights == around(fweights)).all() rounds and reduces a possibly distributed array on every call",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/tests/test_routines.py",
+   "line_start": 1252,
+   "line_end": 1252,
+   "category": "test",
+   "severity": "medium",
+   "note": "the test compares dask against dask instead of against numpy, so it cannot catch a shared mistake",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

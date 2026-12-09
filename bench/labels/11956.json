@@ -1,0 +1,46 @@
+{
+ "pr": 11956,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/11956",
+ "title": "Fix dtype preservation in str.split for string[pyarrow]",
+ "base_sha": "720efd2c7b1224b91775042119e906df3c18101c",
+ "reviewed_sha": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+ "reviewed_additions": 22,
+ "files": [
+  "dask/dataframe/dask_expr/_str_accessor.py",
+  "dask/dataframe/tests/test_pyarrow.py"
+ ],
+ "human_comments_on_revision": 3,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/dataframe/tests/test_pyarrow.py",
+   "line_start": 197,
+   "line_end": 197,
+   "category": "test",
+   "severity": "medium",
+   "note": "no assertion that the dtype is still string[pyarrow] after .compute()",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/dataframe/tests/test_pyarrow.py",
+   "line_start": 187,
+   "line_end": 187,
+   "category": "style",
+   "severity": "low",
+   "note": "test placed in test_pyarrow.py instead of test_string_accessor.py where the other str.split tests live",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/dataframe/dask_expr/_str_accessor.py",
+   "line_start": 193,
+   "line_end": 193,
+   "category": "style",
+   "severity": "low",
+   "note": "explicit type conversions only in the expand branch, where setting dtype in both branches would do",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

@@ -1,0 +1,89 @@
+{
+ "pr": 12309,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12309",
+ "title": "Support to hdf5 parallel writing with to_hdf5 with HDF5 VDS",
+ "base_sha": "45610ac440797dd4f4a1eab6c58c1ae26c14daaa",
+ "reviewed_sha": "cc1237cccd3e17d9809f6008133eb16188b49db7",
+ "reviewed_additions": 187,
+ "files": [
+  "dask/array/core.py",
+  "dask/array/tests/test_array_core.py"
+ ],
+ "human_comments_on_revision": 9,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/core.py",
+   "line_start": 5752,
+   "line_end": 5752,
+   "category": "bug",
+   "severity": "high",
+   "note": "**kwargs is silently discarded instead of being forwarded to h5py.File.create_dataset",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 5813,
+   "line_end": 5813,
+   "category": "bug",
+   "severity": "medium",
+   "note": "expanduser().resolve() is untested, absent from the non-VDS path, and breaks when workers and client disagree on home directories/symlinks",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 5704,
+   "line_end": 5704,
+   "category": "style",
+   "severity": "medium",
+   "note": "new `distributed` parameter is undocumented and its name collides with dask.distributed; 'vds' was requested",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 5741,
+   "line_end": 5741,
+   "category": "style",
+   "severity": "medium",
+   "note": "leftover debug `print(args)`",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 5768,
+   "line_end": 5770,
+   "category": "style",
+   "severity": "low",
+   "note": "to_hdf5_distributed is badly named and its docstring does not say why one would use it (two comments, same definition)",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/tests/test_array_core.py",
+   "line_start": 2491,
+   "line_end": 2491,
+   "category": "style",
+   "severity": "low",
+   "note": "use the tmp_path pytest fixture instead of tmpfile",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/tests/test_array_core.py",
+   "line_start": 2506,
+   "line_end": 2506,
+   "category": "test",
+   "severity": "medium",
+   "note": "no test for moving the VDS and its chunks after writing, which would expose relative vs absolute paths in the VDS",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/array/core.py",
+   "line": 5911,
+   "reason_kind": "enhancement",
+   "reason": "asks to expose a new `compute: bool = True` parameter; a feature request, not a defect in the diff"
+  }
+ ]
+}

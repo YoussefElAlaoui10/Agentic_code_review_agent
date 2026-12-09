@@ -1,0 +1,116 @@
+{
+ "number": 12185,
+ "repo": "dask/dask",
+ "title": "fix(dataframe): Handle empty concat edge cases to prevent IndexError #12147",
+ "body": "Add production-grade guards for empty frame lists in Concat class:\r\n- _meta: Return empty DataFrame/Series when frames list is empty\r\n- _divisions: Return (None, None) for empty concat\r\n- _all_known_divisions: Return True for empty frames\r\n- _monotonic_divisions: Return True for empty frames\r\n- _are_co_alinged_or_single_partition: Return True for empty frames\r\n- _lower: Return Literal with empty meta for empty frames\r\n\r\nPrevents IndexError when accessing self._frames[0] on empty list. Addresses issue #12147 where concat([]).reset_index().set_index() would raise IndexError: list index out of range.\r\n",
+ "base_sha": "dce3ec521e689e9bdf0edfa3217c7a0aa5160400",
+ "reviewed_sha": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+ "merged_sha": "",
+ "merged_additions": 59,
+ "reviewed_additions": 19,
+ "files": [
+  {
+   "filename": "dask/dataframe/dask_expr/_concat.py",
+   "status": "modified",
+   "additions": 19,
+   "deletions": 0,
+   "patch": "@@ -64,6 +64,10 @@ def _meta(self):\n             if df.ndim < 2 or len(df._meta.columns) > 0\n         ]\n         if len(filtered) == 0:\n+            # Handle case where _frames is empty (concat([]))\n+            if len(self._frames) == 0:\n+                import pandas as pd\n+                return pd.DataFrame() if self.axis == 0 else pd.Series(dtype=object)\n             return make_meta(meta_nonempty(self._frames[0]._meta))\n         else:\n             return make_meta(\n@@ -79,6 +83,9 @@ def _meta(self):\n \n     def _divisions(self):\n         dfs = self._frames\n+        \n+        if len(dfs) == 0:\n+            return (None, None)\n \n         if self.axis == 1:\n             if self._are_co_alinged_or_single_partition:\n@@ -118,11 +125,16 @@ def interleave_partitions(self):\n     @functools.cached_property\n     def _all_known_divisions(self):\n         dfs = self._frames\n+        if len(dfs) == 0:\n+            return True\n         return all(df.known_divisions for df in dfs)\n \n     @functools.cached_property\n     def _monotonic_divisions(self):\n         dfs = self._frames\n+        \n+        if len(dfs) == 0:\n+            return True\n \n         if self._all_known_divisions:\n             # each DataFrame's division must be greater than previous one\n@@ -134,12 +146,19 @@ def _monotonic_divisions(self):\n \n     @functools.cached_property\n     def _are_co_alinged_or_single_partition(self):\n+        if len(self._frames) == 0:\n+            return True\n         return are_co_aligned(*self._frames) or {\n             df.npartitions for df in self._frames\n         } == {1}\n \n     def _lower(self):\n         dfs = self._frames\n+        \n+        if len(dfs) == 0:\n+            from dask.dataframe.dask_expr._expr import Literal\n+            return Literal(self._meta)\n+        \n         if self.axis == 1:\n             if self._are_co_alinged_or_single_partition:\n                 return ConcatIndexed("
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2599649075,
+   "path": "dask/dataframe/dask_expr/_concat.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 69,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Redundant import: `pandas as pd` is already imported at the top of the file (line 6). Remove this local import and use the module-level import instead.\n```suggestion\n\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12185#discussion_r2599649075",
+   "commit_id": "d497b7c72699e1b60d985e9997b129fa63a11363",
+   "original_commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "diff_hunk": "@@ -64,6 +64,10 @@ def _meta(self):\n             if df.ndim < 2 or len(df._meta.columns) > 0\n         ]\n         if len(filtered) == 0:\n+            # Handle case where _frames is empty (concat([]))\n+            if len(self._frames) == 0:\n+                import pandas as pd"
+  },
+  {
+   "id": 2599649102,
+   "path": "dask/dataframe/dask_expr/_concat.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 86,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Remove trailing whitespace at the end of this line to maintain clean code formatting.\n```suggestion\n\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12185#discussion_r2599649102",
+   "commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "original_commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "diff_hunk": "@@ -79,6 +83,9 @@ def _meta(self):\n \n     def _divisions(self):\n         dfs = self._frames\n+        "
+  },
+  {
+   "id": 2599649122,
+   "path": "dask/dataframe/dask_expr/_concat.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 135,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Remove trailing whitespace at the end of this line to maintain clean code formatting.\n```suggestion\n\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12185#discussion_r2599649122",
+   "commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "original_commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "diff_hunk": "@@ -118,11 +125,16 @@ def interleave_partitions(self):\n     @functools.cached_property\n     def _all_known_divisions(self):\n         dfs = self._frames\n+        if len(dfs) == 0:\n+            return True\n         return all(df.known_divisions for df in dfs)\n \n     @functools.cached_property\n     def _monotonic_divisions(self):\n         dfs = self._frames\n+        "
+  },
+  {
+   "id": 2599649141,
+   "path": "dask/dataframe/dask_expr/_concat.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 157,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Remove trailing whitespace at the end of this line to maintain clean code formatting.\n```suggestion\n\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12185#discussion_r2599649141",
+   "commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "original_commit_id": "83108364f85d55e675cf4fa4d03376bc4e0fc8d5",
+   "diff_hunk": "@@ -134,12 +146,19 @@ def _monotonic_divisions(self):\n \n     @functools.cached_property\n     def _are_co_alinged_or_single_partition(self):\n+        if len(self._frames) == 0:\n+            return True\n         return are_co_aligned(*self._frames) or {\n             df.npartitions for df in self._frames\n         } == {1}\n \n     def _lower(self):\n         dfs = self._frames\n+        "
+  }
+ ],
+ "comments_other_revisions": [
+  {
+   "id": 2603236285,
+   "path": "dask/dataframe/dask_expr/tests/test_concat.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 231,
+   "original_start_line": 216,
+   "side": "RIGHT",
+   "body": "As this is a second test case and doesn't reuse anything from the first could you put it in a separate test?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12185#discussion_r2603236285",
+   "commit_id": "4c94c6b16a6a6b9c3ebc058d5de9662f52c811d9",
+   "original_commit_id": "4c94c6b16a6a6b9c3ebc058d5de9662f52c811d9",
+   "diff_hunk": "@@ -196,6 +196,41 @@ def test_concat_dataframe_empty():\n     assert_eq(df_concat, ddf_concat)\n \n \n+def test_concat_empty_list_issue_12147():\n+    \"\"\"Test that concatenating only empty DataFrames does not raise IndexError.\n+\n+    Regression test for issue #12147 where accessing self._frames[0] without\n+    checking if the list is empty would cause IndexError.\n+    \"\"\"\n+    # Test case 1: All frames are empty\n+    empty_df1 = pd.DataFrame({\"a\": pd.Series([], dtype=\"int64\")})\n+    empty_df2 = pd.DataFrame({\"a\": pd.Series([], dtype=\"int64\")})\n+    expected = pd.concat([empty_df1, empty_df2])\n+\n+    empty_ddf1 = from_pandas(empty_df1, npartitions=1)\n+    empty_ddf2 = from_pandas(empty_df2, npartitions=1)\n+    result = concat([empty_ddf1, empty_ddf2])\n+\n+    assert_eq(expected, result)\n+\n+    # Test case 2: Mix of empty and non-empty, but result is empty\n+    # (edge case where concatenation produces an empty result)\n+    df = pd.DataFrame({\"a\": [1, 2, 3]}, dtype=\"int64\")\n+    empty_df = pd.DataFrame({\"a\": pd.Series([], dtype=\"int64\")})\n+\n+    # Concat empty after non-empty\n+    ddf = from_pandas(df, npartitions=1)\n+    empty_ddf = from_pandas(empty_df, npartitions=1)\n+    result = concat([ddf, empty_ddf])\n+    expected = pd.concat([df, empty_df])\n+    assert_eq(expected, result)\n+\n+    # Concat empty before non-empty\n+    result = concat([empty_ddf, ddf])\n+    expected = pd.concat([empty_df, df])\n+    assert_eq(expected, result)"
+  }
+ ],
+ "replies": [
+  {
+   "id": 2603687003,
+   "path": "dask/dataframe/dask_expr/tests/test_concat.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 231,
+   "original_start_line": 216,
+   "side": "RIGHT",
+   "body": "Sorry that's not what I asked. I don't want it in a separate file. It should be two separate test functions.",
+   "in_reply_to_id": 2603236285,
+   "html_url": "https://github.com/dask/dask/pull/12185#discussion_r2603687003",
+   "commit_id": "4c94c6b16a6a6b9c3ebc058d5de9662f52c811d9",
+   "original_commit_id": "4c94c6b16a6a6b9c3ebc058d5de9662f52c811d9",
+   "diff_hunk": "@@ -196,6 +196,41 @@ def test_concat_dataframe_empty():\n     assert_eq(df_concat, ddf_concat)\n \n \n+def test_concat_empty_list_issue_12147():\n+    \"\"\"Test that concatenating only empty DataFrames does not raise IndexError.\n+\n+    Regression test for issue #12147 where accessing self._frames[0] without\n+    checking if the list is empty would cause IndexError.\n+    \"\"\"\n+    # Test case 1: All frames are empty\n+    empty_df1 = pd.DataFrame({\"a\": pd.Series([], dtype=\"int64\")})\n+    empty_df2 = pd.DataFrame({\"a\": pd.Series([], dtype=\"int64\")})\n+    expected = pd.concat([empty_df1, empty_df2])\n+\n+    empty_ddf1 = from_pandas(empty_df1, npartitions=1)\n+    empty_ddf2 = from_pandas(empty_df2, npartitions=1)\n+    result = concat([empty_ddf1, empty_ddf2])\n+\n+    assert_eq(expected, result)\n+\n+    # Test case 2: Mix of empty and non-empty, but result is empty\n+    # (edge case where concatenation produces an empty result)\n+    df = pd.DataFrame({\"a\": [1, 2, 3]}, dtype=\"int64\")\n+    empty_df = pd.DataFrame({\"a\": pd.Series([], dtype=\"int64\")})\n+\n+    # Concat empty after non-empty\n+    ddf = from_pandas(df, npartitions=1)\n+    empty_ddf = from_pandas(empty_df, npartitions=1)\n+    result = concat([ddf, empty_ddf])\n+    expected = pd.concat([df, empty_df])\n+    assert_eq(expected, result)\n+\n+    # Concat empty before non-empty\n+    result = concat([empty_ddf, ddf])\n+    expected = pd.concat([empty_df, df])\n+    assert_eq(expected, result)"
+  }
+ ]
+}

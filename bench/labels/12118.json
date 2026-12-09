@@ -1,0 +1,27 @@
+{
+ "pr": 12118,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12118",
+ "title": "Handle builtins in dask.array.cumreduction",
+ "base_sha": "9d9d25084de81d7aa3754b0fa4142abfa8fcac00",
+ "reviewed_sha": "3e1e54423585d7e444d91be0a526991898691b92",
+ "reviewed_additions": 6,
+ "files": [
+  "dask/array/reductions.py"
+ ],
+ "human_comments_on_revision": 1,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/reductions.py",
+   "line_start": 1225,
+   "line_end": 1225,
+   "category": "bug",
+   "severity": "medium",
+   "note": "the `dtype in func_params` test misses numpy.ufunc objects, whose accumulate always accepts dtype",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

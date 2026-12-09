@@ -1,0 +1,27 @@
+{
+ "pr": 11869,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/11869",
+ "title": "Avoid always parsing list inputs to `DataFrame.isin` as object type numpy arrays",
+ "base_sha": "21b648b8367843916affbb787382e3e9a069eb40",
+ "reviewed_sha": "fa673f5010b9372642b8c5ce437871cd2c88ce4f",
+ "reviewed_additions": 15,
+ "files": [
+  "dask/dataframe/dask_expr/_collection.py"
+ ],
+ "human_comments_on_revision": 1,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/dataframe/dask_expr/_collection.py",
+   "line_start": 762,
+   "line_end": 762,
+   "category": "style",
+   "severity": "low",
+   "note": "hand-rolled object-like dtype set where pandas.api.types.is_object_dtype exists",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

@@ -1,0 +1,27 @@
+{
+ "pr": 11769,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/11769",
+ "title": "Allow unknown chunks in blockwise adjust_chunks",
+ "base_sha": "1110c97d1efa345867eaca7864c2d41e3894d93a",
+ "reviewed_sha": "ba96bc18826cc37fe7874460576e7d42e2f18a37",
+ "reviewed_additions": 5,
+ "files": [
+  "dask/array/blockwise.py"
+ ],
+ "human_comments_on_revision": 1,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/blockwise.py",
+   "line_start": 273,
+   "line_end": 273,
+   "category": "style",
+   "severity": "low",
+   "note": "isinstance(..., numbers.Real) guard is unnecessary; the intent is just a nan check",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

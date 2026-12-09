@@ -1,0 +1,123 @@
+{
+ "number": 11956,
+ "repo": "dask/dask",
+ "title": "Fix dtype preservation in str.split for string[pyarrow]",
+ "body": "Closes #11884\r\nSupersedes #11955\r\n\r\n### What does this PR do?\r\n\r\nFixes an issue where using `.str.split(..., expand=True)` on a column with `string[pyarrow]` dtype would result in `object` dtype outputs.\r\n\r\nThis PR updates `_meta` construction in the string accessor to preserve the original dtype for all columns resulting from the split.\r\n\r\n### Why is this important?\r\n\r\nIt ensures dtype consistency with pandas and prevents downstream type issues when using pyarrow-backed string columns.\r\n\r\n### Tests\r\n\r\n-  Added a test to `test_pyarrow.py`\r\n-  Test confirms that split columns retain `string[pyarrow]` dtype\r\n-  All existing tests pass\r\n\r\n- [x] Closes #11884\r\n- [x] Tests added / passed\r\n- [x] Passes `pre-commit run --all-files`\r\n\r\n",
+ "base_sha": "720efd2c7b1224b91775042119e906df3c18101c",
+ "reviewed_sha": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+ "merged_sha": "0495939a59510062194d8f34962690726b2297fc",
+ "merged_additions": 29,
+ "reviewed_additions": 22,
+ "files": [
+  {
+   "filename": "dask/dataframe/dask_expr/_str_accessor.py",
+   "status": "modified",
+   "additions": 9,
+   "deletions": 3,
+   "patch": "@@ -183,10 +183,16 @@ def expand(self):\n     def _meta(self):\n         delimiter = \" \" if self.pat is None else self.pat\n         meta = meta_nonempty(self.frame._meta)\n+        sample_dtype = self.frame._meta.dtypes\n         meta = self.frame._meta._constructor(\n             [delimiter.join([\"a\"] * (self.n + 1))],\n             index=meta.iloc[:1].index,\n+            dtype=sample_dtype if not self.expand else None,\n         )\n-        return make_meta(\n-            getattr(meta.str, self.attr)(n=self.n, expand=self.expand, pat=self.pat)\n-        )\n+        meta = getattr(meta.str, self.attr)(n=self.n, expand=self.expand, pat=self.pat)\n+\n+        if self.expand:\n+            for col in meta.columns:\n+                meta[col] = meta[col].astype(sample_dtype)\n+\n+        return make_meta(meta)"
+  },
+  {
+   "filename": "dask/dataframe/tests/test_pyarrow.py",
+   "status": "modified",
+   "additions": 13,
+   "deletions": 0,
+   "patch": "@@ -182,3 +182,16 @@ def test_is_object_string_series(series, expected):\n )\n def tests_is_object_string_dataframe(series, expected):\n     assert is_object_string_dataframe(series) is expected\n+\n+\n+def test_str_split_preserves_pyarrow_dtype():\n+    import pandas as pd\n+\n+    import dask.dataframe as dd\n+\n+    df = pd.DataFrame({\"col\": [\"a,b\", \"c,d\"]}, dtype=\"string[pyarrow]\")\n+    ddf = dd.from_pandas(df, npartitions=1)\n+\n+    result = ddf[\"col\"].str.split(\",\", expand=True, n=1)\n+\n+    assert all(dtype == \"string[pyarrow]\" for dtype in result.dtypes)"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2107371917,
+   "path": "dask/dataframe/tests/test_pyarrow.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 187,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Please move this test to `dask/dataframe/dask_expr/tests/test_string_accessor.py`. This is where other tests for `str.split` live.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11956#discussion_r2107371917",
+   "commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "original_commit_id": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+   "diff_hunk": "@@ -182,3 +182,16 @@ def test_is_object_string_series(series, expected):\n )\n def tests_is_object_string_dataframe(series, expected):\n     assert is_object_string_dataframe(series) is expected\n+\n+\n+def test_str_split_preserves_pyarrow_dtype():"
+  },
+  {
+   "id": 2107379437,
+   "path": "dask/dataframe/tests/test_pyarrow.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 197,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Please also test that we also end up with `\"string[pyarrow]\"` after calling `.compute()`. It looks like that's currently the case, but I don't think there's a dedicated test for that.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11956#discussion_r2107379437",
+   "commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "original_commit_id": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+   "diff_hunk": "@@ -182,3 +182,16 @@ def test_is_object_string_series(series, expected):\n )\n def tests_is_object_string_dataframe(series, expected):\n     assert is_object_string_dataframe(series) is expected\n+\n+\n+def test_str_split_preserves_pyarrow_dtype():\n+    import pandas as pd\n+\n+    import dask.dataframe as dd\n+\n+    df = pd.DataFrame({\"col\": [\"a,b\", \"c,d\"]}, dtype=\"string[pyarrow]\")\n+    ddf = dd.from_pandas(df, npartitions=1)\n+\n+    result = ddf[\"col\"].str.split(\",\", expand=True, n=1)\n+\n+    assert all(dtype == \"string[pyarrow]\" for dtype in result.dtypes)"
+  },
+  {
+   "id": 2107574570,
+   "path": "dask/dataframe/dask_expr/_str_accessor.py",
+   "line": 193,
+   "start_line": null,
+   "original_line": 193,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Is there a specific reason why you went with the explicit type conversions in the `expand` case instead of just setting `dtype` in either case? It looks to me like your test works in either case.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11956#discussion_r2107574570",
+   "commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "original_commit_id": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+   "diff_hunk": "@@ -183,10 +183,16 @@ def expand(self):\n     def _meta(self):\n         delimiter = \" \" if self.pat is None else self.pat\n         meta = meta_nonempty(self.frame._meta)\n+        sample_dtype = self.frame._meta.dtypes\n         meta = self.frame._meta._constructor(\n             [delimiter.join([\"a\"] * (self.n + 1))],\n             index=meta.iloc[:1].index,\n+            dtype=sample_dtype if not self.expand else None,"
+  }
+ ],
+ "comments_other_revisions": [
+  {
+   "id": 2150289900,
+   "path": "dask/dataframe/dask_expr/tests/test_string_accessor.py",
+   "line": 162,
+   "start_line": null,
+   "original_line": 162,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Nice, thanks for taking the time to add a test. A few small comments:\r\n\r\n- There should already have related `pandas` and `dask` imports at the top of this module\r\n- The `assert`s you have here are totally fine, but we have an `assert_eq` utility (see some of the other tests in this module) that we use because it performs some additional checks (e.g. underlying Dask graph looks reasonable)\r\n\r\nSomething like this\r\n\r\n```diff\r\ndiff --git a/dask/dataframe/dask_expr/tests/test_string_accessor.py b/dask/dataframe/dask_expr/tests/test_string_accessor.py\r\nindex 365795fc4..bbe0b9d01 100644\r\n--- a/dask/dataframe/dask_expr/tests/test_string_accessor.py\r\n+++ b/dask/dataframe/dask_expr/tests/test_string_accessor.py\r\n@@ -159,17 +159,12 @@ def test_partition():\r\n     assert_eq(result, expected)\r\n\r\n\r\n-def test_str_split_preserves_pyarrow_dtype():\r\n-    import pandas as pd\r\n-\r\n-    import dask.dataframe as dd\r\n-\r\n+@pytest.mark.parametrize(\"expand\", [True, False])\r\n+def test_str_split_preserves_pyarrow_dtype(expand):\r\n     df = pd.DataFrame({\"col\": [\"a,b\", \"c,d\"]}, dtype=\"string[pyarrow]\")\r\n-    ddf = dd.from_pandas(df, npartitions=1)\r\n-\r\n-    result = ddf[\"col\"].str.split(\",\", expand=True, n=1)\r\n-\r\n-    assert all(dtype == \"string[pyarrow]\" for dtype in result.dtypes)\r\n+    ddf = from_pandas(df, npartitions=1)\r\n\r\n-    computed = result.compute()\r\n-    assert all(dtype == \"string[pyarrow]\" for dtype in computed.dtypes)\r\n+    result = ddf[\"col\"].str.split(\",\", expand=expand, n=1)\r\n+    expected = df[\"col\"].str.split(\",\", expand=expand, n=1)\r\n+    assert_eq(result, expected)\r\n+    assert_eq(result.dtypes, expected.dtypes)\r\n```\r\n\r\nshould still test the case we want but be more in line with other tests throughout the codebase",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11956#discussion_r2150289900",
+   "commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "original_commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "diff_hunk": "@@ -157,3 +157,19 @@ def test_partition():\n     result = df[1]\n     expected = pd.DataFrame.from_dict({\"A\": [\"A|B\", \"C|D\"]})[\"A\"].str.partition(\"|\")[1]\n     assert_eq(result, expected)\n+\n+\n+def test_str_split_preserves_pyarrow_dtype():"
+  }
+ ],
+ "replies": [
+  {
+   "id": 2107637279,
+   "path": "dask/dataframe/dask_expr/_str_accessor.py",
+   "line": 193,
+   "start_line": null,
+   "original_line": 193,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "This version doesn't use any explicit type conversion (like `.astype(...)`) or set `dtype=` explicitly.\r\n\r\nIt builds a sample string using the original dtype and lets pandas infer the resulting structure from `str.split(...)`, including any dtype propagation. But happy to switch to explicit casting if you think that's safer or more consistent!\r\n",
+   "in_reply_to_id": 2107574570,
+   "html_url": "https://github.com/dask/dask/pull/11956#discussion_r2107637279",
+   "commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "original_commit_id": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+   "diff_hunk": "@@ -183,10 +183,16 @@ def expand(self):\n     def _meta(self):\n         delimiter = \" \" if self.pat is None else self.pat\n         meta = meta_nonempty(self.frame._meta)\n+        sample_dtype = self.frame._meta.dtypes\n         meta = self.frame._meta._constructor(\n             [delimiter.join([\"a\"] * (self.n + 1))],\n             index=meta.iloc[:1].index,\n+            dtype=sample_dtype if not self.expand else None,"
+  },
+  {
+   "id": 2150281644,
+   "path": "dask/dataframe/dask_expr/_str_accessor.py",
+   "line": 193,
+   "start_line": null,
+   "original_line": 193,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "@Tunahanyrd I think we should be able to just always pass `self.frame.dtypes` here and drop the other `astype()` calls. That should avoid the `meta = self.frame._meta._constructor(...)` call having a different string dtype (or any dtypes for that matter) in the first place. Specifically, something like this\r\n\r\n```diff\r\ndiff --git a/dask/dataframe/dask_expr/_str_accessor.py b/dask/dataframe/dask_expr/_str_accessor.py\r\nindex a3d2a1c67..5bacd8acf 100644\r\n--- a/dask/dataframe/dask_expr/_str_accessor.py\r\n+++ b/dask/dataframe/dask_expr/_str_accessor.py\r\n@@ -184,19 +184,12 @@ class SplitMap(FunctionMap):\r\n         delimiter = \" \" if self.pat is None else self.pat\r\n\r\n         meta = meta_nonempty(self.frame._meta)\r\n-\r\n-        sample_dtype = self.frame._meta.dtype\r\n-\r\n         meta = self.frame._meta._constructor(\r\n             [delimiter.join([\"a\"] * (self.n + 1))],\r\n             index=meta.iloc[:1].index,\r\n-            dtype=sample_dtype if not self.expand else None,\r\n+            dtype=self.frame.dtypes,\r\n         )\r\n\r\n-        meta = getattr(meta.str, self.attr)(n=self.n, expand=self.expand, pat=self.pat)\r\n-\r\n-        if self.expand:\r\n-            for col in meta.columns:\r\n-                meta[col] = meta[col].astype(sample_dtype)\r\n-\r\n-        return make_meta(meta)\r\n+        return make_meta(\r\n+            getattr(meta.str, self.attr)(n=self.n, expand=self.expand, pat=self.pat)\r\n+        )\r\n```",
+   "in_reply_to_id": 2107574570,
+   "html_url": "https://github.com/dask/dask/pull/11956#discussion_r2150281644",
+   "commit_id": "a0f7d672966446c07298baa2c98524fb0b64a6a2",
+   "original_commit_id": "9401d7bf718e2883fae640c41e1185d209cfcd8d",
+   "diff_hunk": "@@ -183,10 +183,16 @@ def expand(self):\n     def _meta(self):\n         delimiter = \" \" if self.pat is None else self.pat\n         meta = meta_nonempty(self.frame._meta)\n+        sample_dtype = self.frame._meta.dtypes\n         meta = self.frame._meta._constructor(\n             [delimiter.join([\"a\"] * (self.n + 1))],\n             index=meta.iloc[:1].index,\n+            dtype=sample_dtype if not self.expand else None,"
+  }
+ ]
+}

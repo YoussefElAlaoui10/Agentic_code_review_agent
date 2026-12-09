@@ -1,0 +1,241 @@
+{
+ "number": 11697,
+ "repo": "dask/dask",
+ "title": "array: Never share buffers after compute()",
+ "body": "- ~Fail loudly~ issue DeprecationWarning when a user attempts `np.asarray(x, copy=False)`, in accordance with the Array API standard. This came up during the work to introduce dask support for scipy through Array API compliance.\r\n- Ensure that `x.compute()` never returns a buffer that is shared with the dask graph or a process-local `Worker.data`, so that users can't write back to it\r\n- Ensure test coverage for both numpy 2.0 and 2.2\r\n\r\nFYI @lithomas1 @lucascolley ",
+ "base_sha": "0ca33164a0ff8cf8e26eb3cc3134d66baab5366f",
+ "reviewed_sha": "80006b794a5d718c0453862f871964e6647ae155",
+ "merged_sha": "c5524337c7abf5f9c5436736cbc8c081c193e8ab",
+ "merged_additions": 167,
+ "reviewed_additions": 156,
+ "files": [
+  {
+   "filename": ".gitignore",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 0,
+   "patch": "@@ -23,5 +23,6 @@ coverage.xml\n hdfs-initialized-indicator\n .ipynb_checkpoints\n .vscode/\n+.env\n .history\n env.yaml"
+  },
+  {
+   "filename": "continuous_integration/environment-3.11.yaml",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 1,
+   "patch": "@@ -25,7 +25,7 @@ dependencies:\n   - moto<5\n   # Optional dependencies\n   - mimesis\n-  - numpy\n+  - numpy=2.0\n   - pandas=2\n   - numba\n   - flask"
+  },
+  {
+   "filename": "continuous_integration/environment-3.12.yaml",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 1,
+   "patch": "@@ -24,7 +24,7 @@ dependencies:\n   - moto<5\n   # Optional dependencies\n   - mimesis\n-  - numpy >=2  # only tested here\n+  - numpy>=2\n   - pandas\n   - numba\n   - flask"
+  },
+  {
+   "filename": "continuous_integration/environment-3.13.yaml",
+   "status": "modified",
+   "additions": 1,
+   "deletions": 1,
+   "patch": "@@ -23,7 +23,7 @@ dependencies:\n   - moto<5\n   # Optional dependencies\n   - mimesis\n-  - numpy >=2  # only tested here\n+  - numpy>=2.2  # only tested here\n   - pandas\n   #- numba  # not available for py 13\n   - flask"
+  },
+  {
+   "filename": "dask/array/core.py",
+   "status": "modified",
+   "additions": 28,
+   "deletions": 7,
+   "patch": "@@ -1299,7 +1299,22 @@ def finalize(results):\n             return concatenate3(results)\n         else:\n             results2 = results2[0]\n-    return unpack_singleton(results)\n+\n+    results = unpack_singleton(results)\n+    # Single chunk. There is a risk that the result holds a buffer stored in the\n+    # graph or on a process-local Worker. Deep copy to make sure that nothing can\n+    # accidentally write back to it.\n+    try:\n+        return results.copy()  # numpy, sparse, scipy.sparse (any version)\n+    except AttributeError:\n+        pass\n+    try:\n+        # Future-proof: Array API-compliant backends\n+        xp = results.__array_namespace__()\n+        return xp.asarray(results, copy=True)\n+    except (AttributeError, TypeError):\n+        # Not an Array API object\n+        return results\n \n \n CHUNKS_NONE_ERROR_MESSAGE = \"\"\"\n@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:\n+            raise ValueError(\"Can't acquire a memory view of a Dask array\")\n+\n         x = self.compute()\n-        if dtype and x.dtype != dtype:\n-            x = x.astype(dtype)\n-        if not isinstance(x, np.ndarray):\n-            x = np.array(x)\n-        return x\n+\n+        # Apply requested dtype and convert non-numpy backends to numpy.\n+        # If copy is True, numpy is going to perform its own deep copy\n+        # after this method returns.\n+        # If copy is None, finalize() ensures that the returned object\n+        # does not share memory with an object stored in the graph or on a\n+        # process-local Worker.\n+        return np.asarray(x, dtype=dtype)\n \n     def __array_function__(self, func, types, args, kwargs):\n         import dask.array as module"
+  },
+  {
+   "filename": "dask/array/tests/test_array_core.py",
+   "status": "modified",
+   "additions": 124,
+   "deletions": 1,
+   "patch": "@@ -52,7 +52,7 @@\n     stack,\n     store,\n )\n-from dask.array.numpy_compat import NUMPY_GE_200\n+from dask.array.numpy_compat import NUMPY_GE_200, NUMPY_GE_210\n from dask.array.reshape import _not_implemented_message\n from dask.array.utils import assert_eq, same_keys\n from dask.base import compute_as_if_collection, tokenize\n@@ -410,6 +410,129 @@ def test_Array_computation():\n     assert float(a[0, 0]) == 1\n \n \n+@pytest.mark.parametrize(\"asarray\", [np.asarray, np.asanyarray, np.array])\n+def test_numpy_asarray_dtype(asarray):\n+    \"\"\"Test dtype= parameter of np.*array()\"\"\"\n+    x = da.arange(10, dtype=\"i2\")\n+    nx = asarray(x, dtype=\"i4\")\n+    assert nx.dtype == np.int32\n+\n+\n+@pytest.mark.parametrize(\n+    \"asarray\",\n+    [\n+        np.array,\n+        pytest.param(\n+            np.asarray,\n+            marks=pytest.mark.skipif(not NUMPY_GE_200, reason=\"no copy kwarg\"),\n+        ),\n+        pytest.param(\n+            np.asanyarray,\n+            marks=pytest.mark.skipif(not NUMPY_GE_210, reason=\"no copy kwarg\"),\n+        ),\n+    ],\n+)\n+@pytest.mark.parametrize(\"chunks\", [5, 10])\n+def test_numpy_asarray_copy_true(asarray, chunks):\n+    \"\"\"Test np.*array(x, copy=True)\"\"\"\n+    x = da.asarray(np.arange(10), chunks=chunks)\n+\n+    nx = asarray(x, copy=True)\n+    nx[0] = 42\n+    # Did not write back to the buffer held in the Dask graph\n+    assert x[0].compute() == 0\n+\n+\n+@pytest.mark.parametrize(\n+    \"asarray\",\n+    [\n+        pytest.param(\n+            np.array,\n+            marks=pytest.mark.skipif(\n+                not NUMPY_GE_200, reason=\"copy kwarg not forwarded to dask\"\n+            ),\n+        ),\n+        pytest.param(\n+            np.asarray,\n+            marks=pytest.mark.skipif(not NUMPY_GE_200, reason=\"no copy kwarg\"),\n+        ),\n+        pytest.param(\n+            np.asanyarray,\n+            marks=pytest.mark.skipif(not NUMPY_GE_210, reason=\"no copy kwarg\"),\n+        ),\n+    ],\n+)\n+@pytest.mark.parametrize(\"chunks\", [5, 10])\n+def test_numpy_asarray_copy_false(asarray, chunks):\n+    \"\"\"Test that np.*array(x, copy=False) is forbidden\"\"\"\n+    x = da.asarray(np.arange(10), chunks=chunks)\n+    # Loudly crash if numpy demands for a view of dask's memory\n+    with pytest.raises(ValueError, match=\"Can't acquire a memory view of a Dask array\"):\n+        asarray(x, copy=False)\n+\n+\n+@pytest.mark.parametrize(\n+    \"asarray\",\n+    [\n+        pytest.param(\n+            np.array,\n+            marks=pytest.mark.skipif(not NUMPY_GE_200, reason=\"copy=None invalid\"),\n+        ),\n+        pytest.param(\n+            np.asarray,\n+            marks=pytest.mark.skipif(not NUMPY_GE_200, reason=\"no copy kwarg\"),\n+        ),\n+        pytest.param(\n+            np.asanyarray,\n+            marks=pytest.mark.skipif(not NUMPY_GE_210, reason=\"no copy kwarg\"),\n+        ),\n+    ],\n+)\n+@pytest.mark.parametrize(\"chunks\", [5, 10])\n+def test_numpy_asarray_copy_none(asarray, chunks):\n+    \"\"\"Test np.*array(x, copy=None)\"\"\"\n+    x = da.asarray(np.arange(10), chunks=chunks)\n+\n+    nx = asarray(x, copy=None)\n+    nx[0] = 42\n+    # Did not write back to the buffer held in the Dask graph\n+    assert x[0].compute() == 0\n+\n+\n+@pytest.mark.parametrize(\"asarray\", [np.asarray, np.asanyarray, np.array])\n+@pytest.mark.parametrize(\"chunks\", [5, 10])\n+def test_numpy_asarray_copy_default(asarray, chunks):\n+    \"\"\"Test that np.*array() never returns an object that shares\n+    a buffer with the dask graph or a process-local Worker\n+    \"\"\"\n+    x = da.asarray(np.arange(10), chunks=chunks)\n+\n+    # array() defaults to copy=True.\n+    # asarray() and asanyarray() default to copy=None.\n+    # For Dask, it doesn't make a difference.\n+    nx = asarray(x)\n+    nx[0] = 42\n+    # Did not write back to the buffer held in the Dask graph\n+    assert x[0].compute() == 0\n+\n+\n+@pytest.mark.parametrize(\"chunks\", [5, 10])\n+def test_compute_copy(chunks):\n+    \"\"\"Test that compute() never returns an object that shares\n+    a buffer with the dask graph or a process-local Worker\n+    \"\"\"\n+    x = da.asarray(np.arange(10), chunks=chunks)\n+\n+    nx = x.compute()\n+    nx[0] = 42\n+    # Did not write back to the buffer held in the Dask graph\n+    assert x[0].compute() == 0\n+\n+    (nx,) = dask.compute(x)\n+    nx[0] = 42\n+    assert x[0].compute() == 0\n+\n+\n def test_Array_numpy_gufunc_call__array_ufunc__01():\n     x = da.random.default_rng().normal(size=(3, 10, 10), chunks=(2, 10, 10))\n     nx = x.compute()"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 1940917312,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 1311,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Can we cross this bridge when we get there? This is currently not something that we are working or focusing on",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1940917312",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1299,7 +1299,22 @@ def finalize(results):\n             return concatenate3(results)\n         else:\n             results2 = results2[0]\n-    return unpack_singleton(results)\n+\n+    results = unpack_singleton(results)\n+    # Single chunk. There is a risk that the result holds a buffer stored in the\n+    # graph or on a process-local Worker. Deep copy to make sure that nothing can\n+    # accidentally write back to it.\n+    try:\n+        return results.copy()  # numpy, sparse, scipy.sparse (any version)\n+    except AttributeError:\n+        pass\n+    try:"
+  },
+  {
+   "id": 1940918132,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "This should at least get a deprecation warning. We shouldn't start raising here without warning",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1940918132",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  },
+  {
+   "id": 1940935219,
+   "path": "dask/array/core.py",
+   "line": 1751,
+   "start_line": null,
+   "original_line": 1743,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "This is tested? ",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1940935219",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:\n+            raise ValueError(\"Can't acquire a memory view of a Dask array\")\n+\n         x = self.compute()\n-        if dtype and x.dtype != dtype:\n-            x = x.astype(dtype)\n-        if not isinstance(x, np.ndarray):\n-            x = np.array(x)\n-        return x\n+\n+        # Apply requested dtype and convert non-numpy backends to numpy.\n+        # If copy is True, numpy is going to perform its own deep copy\n+        # after this method returns.\n+        # If copy is None, finalize() ensures that the returned object\n+        # does not share memory with an object stored in the graph or on a\n+        # process-local Worker.\n+        return np.asarray(x, dtype=dtype)"
+  }
+ ],
+ "comments_other_revisions": [
+  {
+   "id": 1928480188,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 1317,
+   "original_start_line": 1311,
+   "side": "RIGHT",
+   "body": "There can't be test coverage for this code path until dask introduces support for torch, jax, etc.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1928480188",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "e41380bac0d4a35af3a1f41c5a29d978b835a355",
+   "diff_hunk": "@@ -1299,7 +1299,22 @@ def finalize(results):\n             return concatenate3(results)\n         else:\n             results2 = results2[0]\n-    return unpack_singleton(results)\n+\n+    results = unpack_singleton(results)\n+    # Single chunk. There is a risk that the result holds a buffer stored in the\n+    # graph or on a process-local Worker. Deep copy to make sure that nothing can\n+    # accidentally write back to it.\n+    try:\n+        return results.copy()  # numpy, sparse, scipy.sparse (any version)\n+    except AttributeError:\n+        pass\n+    try:\n+        # Future-proof: Array API-compliant backends\n+        xp = results.__array_namespace__()\n+        return xp.asarray(results, copy=True)\n+    except (AttributeError, TypeError):\n+        # Not an Array API object\n+        return results"
+  }
+ ],
+ "replies": [
+  {
+   "id": 1941709859,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I disagree. The user was explicitly asking for something impossible, and giving them back anything but an exception was in outright disregard of their (again, explicit) demands - e.g. a bug.",
+   "in_reply_to_id": 1940918132,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1941709859",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  },
+  {
+   "id": 1941712076,
+   "path": "dask/array/core.py",
+   "line": 1751,
+   "start_line": null,
+   "original_line": 1743,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Yes, thoroughly, by all the tests that I added below.",
+   "in_reply_to_id": 1940935219,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1941712076",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:\n+            raise ValueError(\"Can't acquire a memory view of a Dask array\")\n+\n         x = self.compute()\n-        if dtype and x.dtype != dtype:\n-            x = x.astype(dtype)\n-        if not isinstance(x, np.ndarray):\n-            x = np.array(x)\n-        return x\n+\n+        # Apply requested dtype and convert non-numpy backends to numpy.\n+        # If copy is True, numpy is going to perform its own deep copy\n+        # after this method returns.\n+        # If copy is None, finalize() ensures that the returned object\n+        # does not share memory with an object stored in the graph or on a\n+        # process-local Worker.\n+        return np.asarray(x, dtype=dtype)"
+  },
+  {
+   "id": 1941715413,
+   "path": "dask/array/core.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 1311,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Removed section.",
+   "in_reply_to_id": 1940917312,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1941715413",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1299,7 +1299,22 @@ def finalize(results):\n             return concatenate3(results)\n         else:\n             results2 = results2[0]\n-    return unpack_singleton(results)\n+\n+    results = unpack_singleton(results)\n+    # Single chunk. There is a risk that the result holds a buffer stored in the\n+    # graph or on a process-local Worker. Deep copy to make sure that nothing can\n+    # accidentally write back to it.\n+    try:\n+        return results.copy()  # numpy, sparse, scipy.sparse (any version)\n+    except AttributeError:\n+        pass\n+    try:"
+  },
+  {
+   "id": 1942321165,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "We are ignoring all keywords intentionally here, if we want to change that then this should be deprecated. The potential breakage this might cause is not acceptable to me for a bug that hasn't hurt anyone as far as we know. \r\n\r\n",
+   "in_reply_to_id": 1940918132,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1942321165",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  },
+  {
+   "id": 1942524066,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Pandas for example is going through here with copy=False here and there and this shouldn\u2019t start raising immediately.  The new copy behavior with copy=False needs a deprecation first ",
+   "in_reply_to_id": 1940918132,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1942524066",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  },
+  {
+   "id": 1942529351,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Changed to deprecation.",
+   "in_reply_to_id": 1940918132,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1942529351",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  },
+  {
+   "id": 1942531923,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "FWIW there's a big difference: pandas used to honor `copy=False`. dask never did.",
+   "in_reply_to_id": 1940918132,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1942531923",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  },
+  {
+   "id": 1942680509,
+   "path": "dask/array/core.py",
+   "line": 1736,
+   "start_line": null,
+   "original_line": 1732,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Yes, I don't disagree with the general point and if we'd start over I'd be in favour of raising directly. But I don't want this to become a breaking change immediately for something that has been there since forever and isn't really hurting anyone",
+   "in_reply_to_id": 1940918132,
+   "html_url": "https://github.com/dask/dask/pull/11697#discussion_r1942680509",
+   "commit_id": "f844172a87c36dca486ea79a70cb53f6d2fe41a7",
+   "original_commit_id": "80006b794a5d718c0453862f871964e6647ae155",
+   "diff_hunk": "@@ -1713,13 +1728,19 @@ def __iter__(self):\n \n     __array_priority__ = 11  # higher than numpy.ndarray and numpy.matrix\n \n-    def __array__(self, dtype=None, **kwargs):\n+    def __array__(self, dtype=None, copy=None):\n+        if copy is False:"
+  }
+ ]
+}

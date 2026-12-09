@@ -1,0 +1,107 @@
+{
+ "number": 12348,
+ "repo": "dask/dask",
+ "title": "Fix cholesky decomposition for complex dtype",
+ "body": "## Summary\n- Fix incorrect cholesky decomposition for complex-valued matrices\n- The blocked cholesky algorithm used plain transpose (`np.transpose`) where conjugate transpose is mathematically required\n- NumPy's cholesky satisfies `A = L @ L*.T` (Hermitian), but dask used plain transpose giving wrong results for complex dtypes\n- Added `_conj_transpose` helper that applies `.T.conj()` \u2014 this is a no-op for real matrices since `conj()` on real data is identity\n\n## Test plan\n- Added parametrized test `test_cholesky_complex` with complex Hermitian positive-definite matrices\n- Verified both `lower=True` and `lower=False` results match NumPy's `np.linalg.cholesky`\n- Existing real-valued cholesky tests continue to pass\n\nFixes #12335\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)",
+ "base_sha": "5843716457cc9fe6ea3ecbcc90d7143b4174be33",
+ "reviewed_sha": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+ "merged_sha": "966514b4d6dd406213e603ed7ecdfe010dc9e2bf",
+ "merged_additions": 22,
+ "reviewed_additions": 22,
+ "files": [
+  {
+   "filename": "dask/array/linalg.py",
+   "status": "modified",
+   "additions": 6,
+   "deletions": 2,
+   "patch": "@@ -1288,6 +1288,10 @@ def inv(a):\n     return solve(a, eye(a.shape[0], chunks=a.chunks[0][0]))\n \n \n+def _conj_transpose(a):\n+    return np.transpose(a).conj()\n+\n+\n def _cholesky_lower(a):\n     return np.linalg.cholesky(a)\n \n@@ -1371,7 +1375,7 @@ def _cholesky(a):\n                         prevs.append(prev)\n                     target = (operator.sub, target, (sum, prevs))\n                 dsk[name, i, i] = (_cholesky_lower, target)\n-                dsk[name_upper, i, i] = (np.transpose, (name, i, i))\n+                dsk[name_upper, i, i] = (_conj_transpose, (name, i, i))\n             else:\n                 # solving x.dot(L11.T) = (A21 - L20.dot(L10.T)) is equal to\n                 # L11.dot(x.T) = A21.T - L10.dot(L20.T)\n@@ -1385,7 +1389,7 @@ def _cholesky(a):\n                         prevs.append(prev)\n                     target = (operator.sub, target, (sum, prevs))\n                 dsk[name_upper, j, i] = (_solve_triangular_lower, (name, j, j), target)\n-                dsk[name, i, j] = (np.transpose, (name_upper, j, i))\n+                dsk[name, i, j] = (_conj_transpose, (name_upper, j, i))\n \n     graph_upper = HighLevelGraph.from_collections(name_upper, dsk, dependencies=[a])\n     graph_lower = HighLevelGraph.from_collections(name, dsk, dependencies=[a])"
+  },
+  {
+   "filename": "dask/array/tests/test_linalg.py",
+   "status": "modified",
+   "additions": 16,
+   "deletions": 0,
+   "patch": "@@ -835,6 +835,22 @@ def test_cholesky(shape, chunk):\n     )\n \n \n+\n+@pytest.mark.parametrize((\"shape\", \"chunk\"), [(20, 10), (12, 3), (30, 6)])\n+def test_cholesky_complex(shape, chunk):\n+    rng = np.random.default_rng(42)\n+    A = rng.standard_normal((shape, shape)) + 1j * rng.standard_normal((shape, shape))\n+    A = A @ A.conj().T + shape * np.eye(shape)\n+    dA = da.from_array(A, (chunk, chunk))\n+\n+    L = da.linalg.cholesky(dA, lower=True)\n+    assert_eq(L, np.linalg.cholesky(A), check_graph=False, check_chunks=False)\n+\n+    U = da.linalg.cholesky(dA, lower=False)\n+    assert_eq(U, np.linalg.cholesky(A).conj().T, check_graph=False, check_chunks=False)\n+\n+\n+\n @pytest.mark.parametrize(\"iscomplex\", [False, True])\n @pytest.mark.parametrize((\"nrow\", \"ncol\", \"chunk\"), [(20, 10, 5), (100, 10, 10)])\n def test_lstsq(nrow, ncol, chunk, iscomplex):"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 3205067932,
+   "path": "dask/array/linalg.py",
+   "line": 1291,
+   "start_line": null,
+   "original_line": 1291,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I see ho this is more generic and would fix the issue, I'm not sure we would want to be doing this for the case where we only have real numbers. \n\n@nicrie and @philipdkennedy maybe you might have some opinions here\n",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12348#discussion_r3205067932",
+   "commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "original_commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "diff_hunk": "@@ -1288,6 +1288,10 @@ def inv(a):\n     return solve(a, eye(a.shape[0], chunks=a.chunks[0][0]))\n \n \n+def _conj_transpose(a):"
+  }
+ ],
+ "comments_other_revisions": [],
+ "replies": [
+  {
+   "id": 3207604052,
+   "path": "dask/array/linalg.py",
+   "line": 1291,
+   "start_line": null,
+   "original_line": 1291,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "For real numbers .conj() is the identity function. I briefly checked in numpy, and for a real array `a`, \r\n```py\r\na.conj() is a  # returns True\r\n```\r\nso it doesn't seem like a copy either. I guess `a.conj()` is a cheap operation for real arrays. That would mean we fix the bug without getting any (computational) penalties. Perhaps someone could confirm this?",
+   "in_reply_to_id": 3205067932,
+   "html_url": "https://github.com/dask/dask/pull/12348#discussion_r3207604052",
+   "commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "original_commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "diff_hunk": "@@ -1288,6 +1288,10 @@ def inv(a):\n     return solve(a, eye(a.shape[0], chunks=a.chunks[0][0]))\n \n \n+def _conj_transpose(a):"
+  },
+  {
+   "id": 3209304845,
+   "path": "dask/array/linalg.py",
+   "line": 1291,
+   "start_line": null,
+   "original_line": 1291,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "Maybe @crusaderky can chime in here. DO you have any thoughts on this patch? \r\n\r\nI see the original user is not replying, but the fix seems ok enough to take as inspiration. If this approach is acceptable, I can open a PR that takes care of the fix, and fixing CI.",
+   "in_reply_to_id": 3205067932,
+   "html_url": "https://github.com/dask/dask/pull/12348#discussion_r3209304845",
+   "commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "original_commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "diff_hunk": "@@ -1288,6 +1288,10 @@ def inv(a):\n     return solve(a, eye(a.shape[0], chunks=a.chunks[0][0]))\n \n \n+def _conj_transpose(a):"
+  },
+  {
+   "id": 3283275273,
+   "path": "dask/array/linalg.py",
+   "line": 1291,
+   "start_line": null,
+   "original_line": 1291,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "As long as `a.conj()` resolves in microseconds for real numbers, I don't have an issue with it. But it would definitely warrant a comment in the function.",
+   "in_reply_to_id": 3205067932,
+   "html_url": "https://github.com/dask/dask/pull/12348#discussion_r3283275273",
+   "commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "original_commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "diff_hunk": "@@ -1288,6 +1288,10 @@ def inv(a):\n     return solve(a, eye(a.shape[0], chunks=a.chunks[0][0]))\n \n \n+def _conj_transpose(a):"
+  },
+  {
+   "id": 3283488880,
+   "path": "dask/array/linalg.py",
+   "line": 1291,
+   "start_line": null,
+   "original_line": 1291,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "@nicrie keep this comment in mind when you attempt the implementation. ",
+   "in_reply_to_id": 3205067932,
+   "html_url": "https://github.com/dask/dask/pull/12348#discussion_r3283488880",
+   "commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "original_commit_id": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+   "diff_hunk": "@@ -1288,6 +1288,10 @@ def inv(a):\n     return solve(a, eye(a.shape[0], chunks=a.chunks[0][0]))\n \n \n+def _conj_transpose(a):"
+  }
+ ]
+}

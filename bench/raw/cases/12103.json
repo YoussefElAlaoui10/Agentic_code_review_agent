@@ -1,0 +1,212 @@
+{
+ "number": 12103,
+ "repo": "dask/dask",
+ "title": "Fix reify to handle sparse arrays and other objects without __len__",
+ "body": "- [x] Closes [11643](https://github.com/dask/dask/issues/11643)\r\n- [x] Tests added / passed\r\n\r\nTests for the bags module pass:\r\n\r\n<img width=\"1172\" height=\"423\" alt=\"image\" src=\"https://github.com/user-attachments/assets/66210a8e-0a66-4fd5-bfb1-599ab0b9f6ee\" />\r\n\r\nTests for the utils module pass:\r\n\r\n<img width=\"1302\" height=\"382\" alt=\"image\" src=\"https://github.com/user-attachments/assets/4f665a5e-7917-4fbe-ba98-2d57e9b6ceff\" />\r\n\r\n- [x] Passes `pre-commit run --all-files`\r\n\r\n<img width=\"595\" height=\"201\" alt=\"image\" src=\"https://github.com/user-attachments/assets/fa76488e-26c2-47bd-83d3-28133f1d0c85\" />\r\n\r\n## How did I verify that the fix works:\r\n\r\nI recreated the test mentioned in the issue above, here's the code:\r\n\r\n<pre> if __name__ == \"__main__\":\r\n    import dask.bag as db\r\n    import numpy as np\r\n    from dask import delayed\r\n    from scipy.sparse import csr_array\r\n\r\n\r\n    def add(x, y):\r\n        return x + y\r\n\r\n\r\n    @delayed\r\n    def create_sparse_array_delayed():\r\n        return csr_array(np.random.random((10, 10)))\r\n\r\n\r\n    @delayed\r\n    def create_array_delayed():\r\n        return np.random.random((10, 10))\r\n\r\n\r\n    db.from_sequence(\r\n        [csr_array(np.random.random((10, 10))), csr_array(np.random.random((10, 10)))]).fold(\r\n        add).compute()  # works with sparse arrays when created from sequence\r\n    db.from_delayed([create_array_delayed(), create_array_delayed()]).fold(add).compute()  # works with numpy arrays\r\n    print(db.from_delayed([create_sparse_array_delayed(), create_sparse_array_delayed()]).fold(add).compute()) </pre>\r\n\r\n\r\nThis now returns the result instead of the bug:\r\n\r\n<img width=\"604\" height=\"256\" alt=\"image\" src=\"https://github.com/user-attachments/assets/e76dc3c3-fb1e-4138-9b82-e87cfa856c25\" />\r\n\r\n\r\n",
+ "base_sha": "0fe7582fbfea9d62249e6158382652421e1b0b6e",
+ "reviewed_sha": "00a763aff33d800f11457b2e7fa404a89d97382f",
+ "merged_sha": "a66a897319dafdbf428c162f3a815c7d57011237",
+ "merged_additions": 191,
+ "reviewed_additions": 156,
+ "files": [
+  {
+   "filename": "dask/bag/core.py",
+   "status": "modified",
+   "additions": 7,
+   "deletions": 2,
+   "patch": "@@ -72,6 +72,7 @@\n     funcname,\n     get_default_shuffle_method,\n     insert,\n+    is_empty,\n     iter_chunks,\n     key_split,\n     parse_bytes,\n@@ -1870,7 +1871,11 @@ def concat(bags):\n def reify(seq):\n     if isinstance(seq, Iterator):\n         seq = list(seq)\n-    if len(seq) and isinstance(seq[0], Iterator):\n+    try:\n+        first = next(iter(seq))\n+    except StopIteration:\n+        return seq  # empty iterator\n+    if isinstance(first, Iterator):\n         seq = list(map(list, seq))\n     return seq\n \n@@ -2508,7 +2513,7 @@ def empty_safe_apply(func, part, is_last):\n             if not is_last:\n                 return no_result\n         return func(part)\n-    elif not is_last and len(part) == 0:\n+    elif not is_last and is_empty(part):\n         return no_result\n     else:\n         return func(part)"
+  },
+  {
+   "filename": "dask/bag/tests/test_bag.py",
+   "status": "modified",
+   "additions": 39,
+   "deletions": 0,
+   "patch": "@@ -23,9 +23,11 @@\n from dask.bag.core import (\n     Bag,\n     collect,\n+    empty_safe_apply,\n     from_delayed,\n     lazify,\n     lazify_task,\n+    no_result,\n     partition,\n     reduceby,\n     reify,\n@@ -1748,3 +1750,40 @@ def test_map_total_mem_usage():\n     c = b.map(lambda x: x)\n     total_mem_c = sum(c.map_partitions(total_mem_usage).compute())\n     assert total_mem_b == total_mem_c\n+\n+\n+def test_reify_empty_iterator():\n+    seq = iter([])\n+    result = reify(seq)\n+    # It should return the same empty iterator (or equivalent)\n+    assert list(result) == []\n+\n+\n+def test_reify_iterator_of_iterators():\n+    seq = iter([iter([1, 2]), iter([3, 4])])\n+    result = reify(seq)\n+    # Each nested iterator should be materialized into a list\n+    assert result == [[1, 2], [3, 4]]\n+\n+\n+def test_empty_safe_apply_with_fake_sparse():\n+    class FakeSparse:\n+        def __init__(self, nnz):\n+            self.nnz = nnz\n+\n+    def f(x):\n+        return \"called\"\n+\n+    assert empty_safe_apply(f, FakeSparse(0), is_last=False) is no_result\n+    assert empty_safe_apply(f, FakeSparse(5), is_last=False) == \"called\"\n+\n+\n+def test_empty_safe_apply_numpy():\n+    np = pytest.importorskip(\"numpy\")\n+    from dask.bag.core import empty_safe_apply, no_result\n+\n+    def f(x):\n+        return \"ok\"\n+\n+    assert empty_safe_apply(f, np.array([]), is_last=False) is no_result\n+    assert empty_safe_apply(f, np.array([1, 2]), is_last=False) == \"ok\""
+  },
+  {
+   "filename": "dask/tests/test_utils.py",
+   "status": "modified",
+   "additions": 69,
+   "deletions": 0,
+   "patch": "@@ -31,6 +31,7 @@\n     getargspec,\n     has_keyword,\n     is_arraylike,\n+    is_empty,\n     itemgetter,\n     iter_chunks,\n     memory_repr,\n@@ -948,3 +949,71 @@ def test_get_meta_library_gpu():\n     assert get_meta_library(cp.ndarray([])) == get_meta_library(\n         da.from_array([]).to_backend(\"cupy\")\n     )\n+\n+\n+def test_is_empty_list_and_tuple():\n+    assert is_empty([]) is True\n+    assert is_empty([1]) is False\n+    assert is_empty(()) is True\n+    assert is_empty((1,)) is False\n+\n+\n+def test_is_empty_numpy_array():\n+    np = pytest.importorskip(\"numpy\")\n+\n+    assert is_empty(np.array([])) is True\n+    assert is_empty(np.array([1, 2])) is False\n+    # len() == 3 \u2192 not empty even though one dimension is 0\n+    assert is_empty(np.empty((3, 0))) is False\n+\n+\n+def test_is_empty_fake_sparse_like_object():\n+    \"\"\"Simulate sparse arrays via fake .nnz and .shape attributes.\"\"\"\n+\n+    class FakeSparse:\n+        def __init__(self, nnz, shape):\n+            self.nnz = nnz\n+            self.shape = shape\n+\n+    assert is_empty(FakeSparse(0, (10, 10))) is True  # nnz == 0 \u2192 True\n+    assert is_empty(FakeSparse(5, (10, 10))) is False  # nnz != 0 \u2192 False\n+    assert (\n+        is_empty(FakeSparse(10, (0, 5))) is False\n+    )  # nnz != 0 \u2192 False (never checks shape)\n+\n+\n+def test_is_empty_object_with_nnz_only():\n+    class FakeSparse:\n+        def __init__(self, nnz):\n+            self.nnz = nnz\n+\n+    assert is_empty(FakeSparse(0)) is True\n+    assert is_empty(FakeSparse(3)) is False\n+\n+\n+def test_is_empty_object_with_shape_only():\n+    class FakeShape:\n+        def __init__(self, shape):\n+            self.shape = shape\n+\n+    assert is_empty(FakeShape((0, 5))) is True\n+    assert is_empty(FakeShape((3, 5))) is False\n+\n+\n+def test_is_empty_fallback_object():\n+    class Dummy:\n+        pass\n+\n+    assert is_empty(Dummy()) is False\n+\n+\n+def test_is_empty_typeerror_in_len():\n+    \"\"\"Force TypeError in len() to trigger nnz/shape logic.\"\"\"\n+\n+    class FakeObj:\n+        def __len__(self):\n+            raise TypeError\n+\n+        nnz = 0\n+\n+    assert is_empty(FakeObj()) is True"
+  },
+  {
+   "filename": "dask/utils.py",
+   "status": "modified",
+   "additions": 41,
+   "deletions": 0,
+   "patch": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        return obj.nnz == 0\n+    if hasattr(obj, \"shape\"):\n+        return 0 in obj.shape\n+\n+    # Fallback: assume non-empty\n+    return False"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2451759713,
+   "path": "dask/utils.py",
+   "line": 2337,
+   "start_line": 2336,
+   "original_line": 2342,
+   "original_start_line": 2341,
+   "side": "RIGHT",
+   "body": "I've not thought deeply about this before, I'm curious why an array having additional empty dimensions means the whole array is empty? When does this happen in practice?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2451759713",
+   "commit_id": "3ccdaefda56495dfbbf3aa86e26752002afbc573",
+   "original_commit_id": "00a763aff33d800f11457b2e7fa404a89d97382f",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero."
+  }
+ ],
+ "comments_other_revisions": [
+  {
+   "id": 2461015112,
+   "path": "dask/utils.py",
+   "line": 2359,
+   "start_line": 2354,
+   "original_line": 2365,
+   "original_start_line": 2361,
+   "side": "RIGHT",
+   "body": "I dislike that these can fail with an exception. We don't know that just because an object has `.nnz` that it's comparable to an int, and we don't know that `obj.shape` is a sequence. I'd feel better if these also catch exceptions (probably broad ones) so that we get through to the fallback.",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2461015112",
+   "commit_id": "77d59aa6714df5617388e789ff87a32122e7bd25",
+   "original_commit_id": "77d59aa6714df5617388e789ff87a32122e7bd25",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        return obj.nnz == 0\n+    if hasattr(obj, \"shape\"):\n+        return 0 in obj.shape"
+  },
+  {
+   "id": 2469039469,
+   "path": "dask/utils.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 2366,
+   "original_start_line": 2362,
+   "side": "RIGHT",
+   "body": "I wonder if `contextlib.suppress` would be a more readable solution for these? Or is that too magic? @TomAugspurger \r\n\r\n```suggestion\r\n    with contextlib.suppress(Exception):\r\n        return obj.nnz == 0\r\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2469039469",
+   "commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "original_commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "diff_hunk": "@@ -2325,3 +2325,50 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        try:\n+            return obj.nnz == 0\n+        except Exception:\n+            pass"
+  }
+ ],
+ "replies": [
+  {
+   "id": 2452359870,
+   "path": "dask/utils.py",
+   "line": 2337,
+   "start_line": 2336,
+   "original_line": 2342,
+   "original_start_line": 2341,
+   "side": "RIGHT",
+   "body": "The zero-dimension check is necessary because, for libraries like **NumPy**, an array with a zero-length dimension (e.g., `(10, 0, 5)`) contains **zero total elements**. This often occurs when filtering a multi-dimensional array results in selecting no rows or columns. Computationally, this array is considered empty because any operation on it (like summing or averaging) will yield an empty or zero result.\r\n\r\n## Code Example\r\n\r\nHere's a visual and code example using NumPy that shows how filtering leads to an array where one dimension becomes zero.\r\n\r\n### Start with a non-empty array\r\n\r\n```python\r\nimport numpy as np\r\n\r\n# 3x4 array\r\nA = np.array([\r\n    [1, 2, 3, 4],\r\n    [5, 6, 7, 8],\r\n    [9, 10, 11, 12]\r\n])\r\nprint(f\"Original shape: {A.shape}\")\r\n# Output: Original shape: (3, 4)\r\n````\r\n\r\n### Filter the array with a condition that returns no matches\r\n\r\nIf you try to select all the rows where the value in the first column is greater than 100, you get an empty result:\r\n\r\n```python\r\n# Filter rows where the first column value > 100\r\nB = A[A[:, 0] > 100]\r\n\r\nprint(f\"Filtered array: \\n{B}\")\r\n# Output: Filtered array:\r\n# []\r\n\r\nprint(f\"Resulting shape: {B.shape}\")\r\n# Output: Resulting shape: (0, 4)\r\n```\r\n\r\n## \ud83d\uddbc\ufe0f Visualizing the Result\r\n\r\nThe resulting array `B` has a shape of `(0, 4)`:\r\n\r\n* **Rows:** 0\r\n* **Columns:** 4\r\n\r\nSince the number of elements in an array is the product of its dimensions (`0 \u00d7 4 = 0`), the array `B` contains **zero elements**. For any subsequent computation, this array is empty, which is why the `is_empty` function correctly identifies it as such using the `0 in obj.shape` check.",
+   "in_reply_to_id": 2451759713,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2452359870",
+   "commit_id": "3ccdaefda56495dfbbf3aa86e26752002afbc573",
+   "original_commit_id": "00a763aff33d800f11457b2e7fa404a89d97382f",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero."
+  },
+  {
+   "id": 2452412731,
+   "path": "dask/utils.py",
+   "line": 2337,
+   "start_line": 2336,
+   "original_line": 2342,
+   "original_start_line": 2341,
+   "side": "RIGHT",
+   "body": "Here's a reference btw: https://numpy.org/devdocs/reference/generated/numpy.ndarray.size.html\r\n\r\n<img width=\"622\" height=\"250\" alt=\"image\" src=\"https://github.com/user-attachments/assets/bffdca78-3feb-43f2-b599-7a74dcd3668d\" />\r\n\r\n",
+   "in_reply_to_id": 2451759713,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2452412731",
+   "commit_id": "3ccdaefda56495dfbbf3aa86e26752002afbc573",
+   "original_commit_id": "00a763aff33d800f11457b2e7fa404a89d97382f",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero."
+  },
+  {
+   "id": 2454788588,
+   "path": "dask/utils.py",
+   "line": 2337,
+   "start_line": 2336,
+   "original_line": 2342,
+   "original_start_line": 2341,
+   "side": "RIGHT",
+   "body": "Thanks for the ChatGPT answer \ud83d\ude06 ",
+   "in_reply_to_id": 2451759713,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2454788588",
+   "commit_id": "3ccdaefda56495dfbbf3aa86e26752002afbc573",
+   "original_commit_id": "00a763aff33d800f11457b2e7fa404a89d97382f",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero."
+  },
+  {
+   "id": 2454992111,
+   "path": "dask/utils.py",
+   "line": 2337,
+   "start_line": 2336,
+   "original_line": 2342,
+   "original_start_line": 2341,
+   "side": "RIGHT",
+   "body": "you're welcome \ud83d\ude02 ",
+   "in_reply_to_id": 2451759713,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2454992111",
+   "commit_id": "3ccdaefda56495dfbbf3aa86e26752002afbc573",
+   "original_commit_id": "00a763aff33d800f11457b2e7fa404a89d97382f",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero."
+  },
+  {
+   "id": 2461115597,
+   "path": "dask/utils.py",
+   "line": 2359,
+   "start_line": 2354,
+   "original_line": 2365,
+   "original_start_line": 2361,
+   "side": "RIGHT",
+   "body": "Makes sense, Fixed in commit: https://github.com/dask/dask/pull/12103/commits/b3d818d5e90c399585fc71306ffaec54494123d2",
+   "in_reply_to_id": 2461015112,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2461115597",
+   "commit_id": "77d59aa6714df5617388e789ff87a32122e7bd25",
+   "original_commit_id": "77d59aa6714df5617388e789ff87a32122e7bd25",
+   "diff_hunk": "@@ -2325,3 +2325,44 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        return obj.nnz == 0\n+    if hasattr(obj, \"shape\"):\n+        return 0 in obj.shape"
+  },
+  {
+   "id": 2469358429,
+   "path": "dask/utils.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 2366,
+   "original_start_line": 2362,
+   "side": "RIGHT",
+   "body": "+1 , this does seem cleaner since we're only suppressing the exception vs trying to recover from it",
+   "in_reply_to_id": 2469039469,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2469358429",
+   "commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "original_commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "diff_hunk": "@@ -2325,3 +2325,50 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        try:\n+            return obj.nnz == 0\n+        except Exception:\n+            pass"
+  },
+  {
+   "id": 2505972408,
+   "path": "dask/utils.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 2366,
+   "original_start_line": 2362,
+   "side": "RIGHT",
+   "body": "Yep that sounds good @batcity ",
+   "in_reply_to_id": 2469039469,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2505972408",
+   "commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "original_commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "diff_hunk": "@@ -2325,3 +2325,50 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        try:\n+            return obj.nnz == 0\n+        except Exception:\n+            pass"
+  },
+  {
+   "id": 2507084767,
+   "path": "dask/utils.py",
+   "line": null,
+   "start_line": null,
+   "original_line": 2366,
+   "original_start_line": 2362,
+   "side": "RIGHT",
+   "body": "Fixed in commit: https://github.com/dask/dask/pull/12103/commits/c68e2c0bb2867d7c7195353e05c491b865d473d0",
+   "in_reply_to_id": 2469039469,
+   "html_url": "https://github.com/dask/dask/pull/12103#discussion_r2507084767",
+   "commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "original_commit_id": "24e0a927e44f260fabb51e1042e5bba524879ec1",
+   "diff_hunk": "@@ -2325,3 +2325,50 @@ def __exit__(self, exc_type, exc_value, traceback):\n         if self._gc_enabled:\n             gc.enable()\n         return False\n+\n+\n+def is_empty(obj):\n+    \"\"\"\n+    Duck-typed check for \u201cemptiness\u201d of an object.\n+\n+    Works for standard sequences (lists, tuples, etc.), NumPy arrays,\n+    and sparse-like objects (e.g., SciPy sparse arrays).\n+\n+    The function checks:\n+        1. If the object supports len(), returns True if len(obj) == 0.\n+        2. If the object has a `.nnz` attribute (number of non-zero elements),\n+           returns True if `.nnz == 0`.\n+        3. If the object has a `.shape` attribute, returns True if any\n+           dimension is zero.\n+        4. Otherwise, returns False (assumes non-empty).\n+\n+    Parameters\n+    ----------\n+    obj : any\n+        The object to check for emptiness.\n+\n+    Returns\n+    -------\n+    bool\n+        True if the object is considered empty, False otherwise.\n+    \"\"\"\n+    # Check standard sequences\n+    try:\n+        return len(obj) == 0\n+    except TypeError:\n+        pass\n+\n+    # Sparse-like objects\n+    if hasattr(obj, \"nnz\"):\n+        try:\n+            return obj.nnz == 0\n+        except Exception:\n+            pass"
+  }
+ ]
+}

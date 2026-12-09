@@ -1,0 +1,69 @@
+{
+ "pr": 12429,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12429",
+ "title": "Add type annotations for chunks parameter in from_array and rechunk",
+ "base_sha": "da088007950eece861577f6acbfab349cfa6cbf6",
+ "reviewed_sha": "4cdeef84c4535f709501acc5d5dca4b821135f4f",
+ "reviewed_additions": 9,
+ "files": [
+  ".gitignore",
+  "dask/array/core.py",
+  "dask/array/rechunk.py"
+ ],
+ "human_comments_on_revision": 6,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/core.py",
+   "line_start": 1,
+   "line_end": 1,
+   "category": "style",
+   "severity": "high",
+   "note": "`# mypy: ignore-errors` silences type checking for the whole module",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 3466,
+   "line_end": 3466,
+   "category": "style",
+   "severity": "low",
+   "note": "chunks annotated `Any`, which adds no information",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/core.py",
+   "line_start": 3673,
+   "line_end": 3673,
+   "category": "style",
+   "severity": "low",
+   "note": "`# type: ignore[unreachable]` shows the annotation contradicts the docstring and the code",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/array/rechunk.py",
+   "line_start": 273,
+   "line_end": 273,
+   "category": "style",
+   "severity": "low",
+   "note": "chunks annotated `Any`, which adds no information",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/array/core.py",
+   "line": 3700,
+   "reason_kind": "question",
+   "reason": "'What leads mypy to believe this?' asserts no defect"
+  },
+  {
+   "file": ".gitignore",
+   "line": 38,
+   "reason_kind": "out-of-scope",
+   "reason": "project policy about committing .venv/ to .gitignore, not a code defect"
+  }
+ ]
+}

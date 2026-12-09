@@ -1,0 +1,168 @@
+{
+ "number": 12119,
+ "repo": "dask/dask",
+ "title": "Fix ufunc in dask.array.cumreduction",
+ "body": "- [x] Closes #12117 \r\n- [x] Tests added / passed\r\n- [x] Passes `pre-commit run --all-files`\r\n",
+ "base_sha": "9915a79b0fc0ac4365a35116a13d252cc39c569b",
+ "reviewed_sha": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+ "merged_sha": "3ae90c35f582ba8cdaf1f0c66aca1b012dbde7e0",
+ "merged_additions": 32,
+ "reviewed_additions": 31,
+ "files": [
+  {
+   "filename": "dask/array/reductions.py",
+   "status": "modified",
+   "additions": 13,
+   "deletions": 1,
+   "patch": "@@ -1217,7 +1217,19 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":\n+                use_dtype = True\n+        except AttributeError:\n+            pass\n+\n+    if use_dtype:\n         m = x.map_blocks(partial(func, dtype=dtype), axis=axis, dtype=dtype)\n     else:\n         m = x.map_blocks(func, axis=axis, dtype=dtype)"
+  },
+  {
+   "filename": "dask/array/tests/test_reductions.py",
+   "status": "modified",
+   "additions": 18,
+   "deletions": 1,
+   "patch": "@@ -664,6 +664,24 @@ def test_array_cumreduction_dtype(func, method, target_dtype):\n     assert_eq(a_r, d_r)\n \n \n+@pytest.mark.parametrize(\"ufunc\", [\"add\", \"multiply\", \"maximum\"])\n+@pytest.mark.parametrize(\"target_dtype\", [None, int, float])\n+def test_array_cumreduction_ufunc(ufunc, target_dtype):\n+    ufunc_obj = getattr(np, ufunc)\n+    accumulate = ufunc_obj.accumulate\n+    identity = ufunc_obj.identity\n+\n+    a = np.linspace(0, 1, num=10, dtype=float)\n+    d = da.from_array(a)\n+\n+    cumreduction = da.reductions.cumreduction\n+\n+    a_r = accumulate(a, dtype=target_dtype)\n+    d_r = cumreduction(accumulate, ufunc_obj, identity, d, dtype=target_dtype)\n+\n+    assert_eq(a_r, d_r)\n+\n+\n @pytest.mark.parametrize(\"func\", [np.cumsum, np.cumprod])\n def test_array_cumreduction_out(func):\n     x = da.ones((10, 10), chunks=(4, 4))\n@@ -1002,7 +1020,6 @@ def test_quantile(rechunk, q, axis):\n \n @pytest.mark.parametrize(\"func\", [da.quantile, da.nanquantile, da.nanpercentile])\n def test_quantile_func_family_with_axis_none(func):\n-\n     # Check that these functions raise a NotImplementedError\n     # when axis=None and more than one chunk is present\n     # along at least one dimension"
+  }
+ ],
+ "comments_on_revision": [
+  {
+   "id": 2477509373,
+   "path": "dask/array/reductions.py",
+   "line": 1228,
+   "start_line": null,
+   "original_line": 1227,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "We should probably handle all the ufuncs, not just `accumulate`",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2477509373",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -1217,7 +1217,19 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":"
+  },
+  {
+   "id": 2477512822,
+   "path": "dask/array/tests/test_reductions.py",
+   "line": 670,
+   "start_line": null,
+   "original_line": 670,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I'm curious why not use `np.ufunc` directly in the places wher eyou use `ufunc_obj`?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2477512822",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -664,6 +664,24 @@ def test_array_cumreduction_dtype(func, method, target_dtype):\n     assert_eq(a_r, d_r)\n \n \n+@pytest.mark.parametrize(\"ufunc\", [\"add\", \"multiply\", \"maximum\"])\n+@pytest.mark.parametrize(\"target_dtype\", [None, int, float])\n+def test_array_cumreduction_ufunc(ufunc, target_dtype):\n+    ufunc_obj = getattr(np, ufunc)"
+  },
+  {
+   "id": 2481204481,
+   "path": "dask/array/reductions.py",
+   "line": 1227,
+   "start_line": null,
+   "original_line": 1226,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "```suggestion\n            # Workaround for https://github.com/numpy/numpy/issues/30095\n            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype\n```",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2481204481",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -1217,7 +1217,19 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype"
+  }
+ ],
+ "comments_other_revisions": [
+  {
+   "id": 2476328716,
+   "path": "dask/array/reductions.py",
+   "line": 1228,
+   "start_line": null,
+   "original_line": 1226,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "\ud83e\udee1 \n\nCan you add a comment for the next person to read this code please?",
+   "in_reply_to_id": null,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2476328716",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "05617e3f0ecd5ddd46c559a106da4de2da04a3d7",
+   "diff_hunk": "@@ -1217,7 +1217,18 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":"
+  }
+ ],
+ "replies": [
+  {
+   "id": 2476398783,
+   "path": "dask/array/reductions.py",
+   "line": 1228,
+   "start_line": null,
+   "original_line": 1226,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "> Can you add a comment for the next person to read this code please?\r\n\r\nSure. Is the latest commit ok?",
+   "in_reply_to_id": 2476328716,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2476398783",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "05617e3f0ecd5ddd46c559a106da4de2da04a3d7",
+   "diff_hunk": "@@ -1217,7 +1217,18 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":"
+  },
+  {
+   "id": 2477653151,
+   "path": "dask/array/tests/test_reductions.py",
+   "line": 670,
+   "start_line": null,
+   "original_line": 670,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "If I understand it correctly, `np.ufunc` is a class, while things like `np.add` are instances of that class. When we access `np.ufunc.accumulate`, we get the descriptor in the `ufunc` class instead of the real function.",
+   "in_reply_to_id": 2477512822,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2477653151",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -664,6 +664,24 @@ def test_array_cumreduction_dtype(func, method, target_dtype):\n     assert_eq(a_r, d_r)\n \n \n+@pytest.mark.parametrize(\"ufunc\", [\"add\", \"multiply\", \"maximum\"])\n+@pytest.mark.parametrize(\"target_dtype\", [None, int, float])\n+def test_array_cumreduction_ufunc(ufunc, target_dtype):\n+    ufunc_obj = getattr(np, ufunc)"
+  },
+  {
+   "id": 2477747748,
+   "path": "dask/array/reductions.py",
+   "line": 1228,
+   "start_line": null,
+   "original_line": 1227,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "I found that `np.ufunc` objects only have three methods that accepts `dtype`. They are:\r\n- `ufunc.accumulate(array, axis=0, dtype=None, ...)`\r\n- `ufunc.reduce(array, axis=0, dtype=None, ...)`\r\n- `ufunc.reduceat(array, indices, axis=0, dtype=None, ...)`\r\n\r\nI wonder whether the latter two are expected to be used as `func`, as they are causing errors in the test.",
+   "in_reply_to_id": 2477509373,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2477747748",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -1217,7 +1217,19 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":"
+  },
+  {
+   "id": 2478053419,
+   "path": "dask/array/reductions.py",
+   "line": 1228,
+   "start_line": null,
+   "original_line": 1227,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "@dcherian do you have thoughts here?",
+   "in_reply_to_id": 2477509373,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2478053419",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -1217,7 +1217,19 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":"
+  },
+  {
+   "id": 2478748435,
+   "path": "dask/array/reductions.py",
+   "line": 1228,
+   "start_line": null,
+   "original_line": 1227,
+   "original_start_line": null,
+   "side": "RIGHT",
+   "body": "yes! `accumulate` (or similar functions like `cumsum` and `cumprod`) is the only valid input here in my experience here",
+   "in_reply_to_id": 2477509373,
+   "html_url": "https://github.com/dask/dask/pull/12119#discussion_r2478748435",
+   "commit_id": "03c5e8c61e96ad8219ae4da85c6c46d7ce858f61",
+   "original_commit_id": "862426b3c7cbf16d7fc86b8748995f3869212c23",
+   "diff_hunk": "@@ -1217,7 +1217,19 @@ def cumreduction(\n     assert isinstance(axis, Integral)\n     axis = validate_axis(axis, x.ndim)\n \n-    if \"dtype\" in inspect.signature(func).parameters:\n+    use_dtype = False\n+    try:\n+        func_params = inspect.signature(func).parameters\n+        use_dtype = \"dtype\" in func_params\n+    except ValueError:\n+        try:\n+            # np.ufunc.accumulate doesn't have a signature, but it does accept dtype\n+            if isinstance(func.__self__, np.ufunc) and func.__name__ == \"accumulate\":"
+  }
+ ]
+}

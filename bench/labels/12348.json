@@ -1,0 +1,28 @@
+{
+ "pr": 12348,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12348",
+ "title": "Fix cholesky decomposition for complex dtype",
+ "base_sha": "5843716457cc9fe6ea3ecbcc90d7143b4174be33",
+ "reviewed_sha": "b5700d1e5fb27047b86ce6a10f08ba9ba733283d",
+ "reviewed_additions": 22,
+ "files": [
+  "dask/array/linalg.py",
+  "dask/array/tests/test_linalg.py"
+ ],
+ "human_comments_on_revision": 1,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/array/linalg.py",
+   "line_start": 1291,
+   "line_end": 1291,
+   "category": "perf",
+   "severity": "low",
+   "note": "_conj_transpose conjugates unconditionally, doing needless work for real dtypes",
+   "provenance": "human"
+  }
+ ],
+ "excluded": []
+}

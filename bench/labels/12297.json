@@ -1,0 +1,44 @@
+{
+ "pr": 12297,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12297",
+ "title": "Add nout mismatch TypeError for gh-12295",
+ "base_sha": "6ac155357fa5333ffc5678ec264aeef08468b0ee",
+ "reviewed_sha": "5a80ec217e0fd8b07947b1c73d2b86a9a2e506b2",
+ "reviewed_additions": 34,
+ "files": [
+  "dask/_task_spec.py",
+  "dask/tests/test_delayed.py"
+ ],
+ "human_comments_on_revision": 3,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [
+  {
+   "file": "dask/_task_spec.py",
+   "line_start": 779,
+   "line_end": 779,
+   "category": "style",
+   "severity": "medium",
+   "note": "the nout-mismatch error does not name the offending function, which the available dependencies would allow",
+   "provenance": "human"
+  },
+  {
+   "file": "dask/tests/test_delayed.py",
+   "line_start": 985,
+   "line_end": 985,
+   "category": "test",
+   "severity": "low",
+   "note": "duplicate test: no meaningful difference from the preceding one",
+   "provenance": "human"
+  }
+ ],
+ "excluded": [
+  {
+   "file": "dask/_task_spec.py",
+   "line": 768,
+   "reason_kind": "not-in-diff",
+   "reason": "anchored on a context line"
+  }
+ ]
+}

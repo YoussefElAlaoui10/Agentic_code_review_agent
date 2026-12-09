@@ -1,0 +1,27 @@
+{
+ "pr": 12221,
+ "repo": "dask/dask",
+ "pr_url": "https://github.com/dask/dask/pull/12221",
+ "title": "Better CPU affinity detection",
+ "base_sha": "0a075534b29af7364b82fdf04a33838ab7189d77",
+ "reviewed_sha": "8c314d3ef49c0917f72ae14988f32acf138d860e",
+ "reviewed_additions": 138,
+ "files": [
+  ".github/workflows/tests.yml",
+  "continuous_integration/environment-3.14-non-optional.yaml",
+  "dask/system.py",
+  "dask/tests/test_system.py"
+ ],
+ "human_comments_on_revision": 1,
+ "labelled_by": "project authors",
+ "protocol": "see bench/REPORT.md section 'Labelling protocol'",
+ "expected": [],
+ "excluded": [
+  {
+   "file": "dask/system.py",
+   "line": 82,
+   "reason_kind": "not-in-diff",
+   "reason": "anchored on a context line, and the author's own out-of-scope note"
+  }
+ ]
+}
