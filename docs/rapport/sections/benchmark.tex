@@ -1,0 +1,33 @@
+\section{Environnement de test et benchmark}
+
+\paragraph{Jeu de données.} Douze cas sont construits à partir de \texttt{targets/} (cJSON, LittleJS, tiny2d) :
+\begin{itemize}
+  \item neuf bugs sémantiques injectés par des mutations textuelles exactes ;
+  \item trois leurres sains, qui mesurent les faux positifs.
+\end{itemize}
+Les lignes attendues sont calculées à partir des mutations réellement appliquées ; elles ne sont jamais ajustées à la main.
+
+\paragraph{Appariement.} Un constat est un vrai positif s'il porte sur le même fichier, chevauche l'étiquette à $\pm 3$ lignes près et a la même catégorie. L'appariement est un-pour-un.
+
+\paragraph{Résultats.} Aucune clé d'API n'était disponible. Le seul run de qualité (9 décembre 2026) utilise donc un fournisseur simulé à base de règles heuristiques. Il ne trouve aucun des neuf bugs, ce qui est attendu puisque ces bugs n'ont aucune signature lexicale. Il produit un seul faux positif, sur un leurre, que le juge écarte faute de confiance suffisante. Ces chiffres valident le banc, pas la qualité d'une revue par LLM.
+
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+Configuration & TP & FP & FN & Précision & Rappel & F1 \\
+\midrule
+Reviewers seuls & 0 & 1 & 9 & 0,00 & 0,00 & 0,00 \\
+Reviewers + juge & 0 & 0 & 9 & 0,00 & 0,00 & 0,00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Parallélisme.} La mesure porte sur dask/dask\#12793 (10 tâches), avec une latence simulée de 0,5\,s par appel. Le temps de revue passe de 5,13\,s (concurrence 1) à 2,05\,s (concurrence 3, $\times 2{,}50$) puis à 1,03\,s (concurrence 6, $\times 5{,}00$). Ces gains correspondent exactement à la borne théorique de $\lceil 10/c \rceil$ rondes.
+
+\paragraph{Limites.} Les limites sont les suivantes :
+\begin{itemize}
+  \item l'échantillon est petit ;
+  \item les étiquettes actuelles ne couvrent que la catégorie \texttt{bug}, et les mutations ne touchent qu'une ligne ;
+  \item l'étiquetage est l'œuvre d'une seule personne ;
+  \item la comparaison avec une revue humaine reste à faire sur des PR dask, qu'il faut d'abord étiqueter et valider.
+\end{itemize}

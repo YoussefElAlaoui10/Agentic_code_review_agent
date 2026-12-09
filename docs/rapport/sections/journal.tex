@@ -1,0 +1,16 @@
+\section{Journal des changements}
+
+\begin{description}
+  \item[2026-12-09] \texttt{main} a été vidé pour repartir de zéro. Les trois codes d'entraînement (LittleJS, cJSON, tiny2d, sous licence MIT) sont ajoutés dans \texttt{targets/} (branche \texttt{feat/cibles-entrainement}, PR \#3).
+  \item[2026-12-09] Branche \texttt{feat/maximiliano}, sept jalons, chacun avec ses tests :
+  \begin{enumerate}
+    \item modèles Pydantic, récupération paginée avec cache et backoff, découpage du diff ; vérifié sur dask/dask\#12803 ;
+    \item client LLM (Anthropic, OpenAI, mock, cache) et reviewer unique : JSON validé, réparation, boucle d'outils bornée ;
+    \item orchestrateur et reviewers parallèles sous sémaphore, isolation des erreurs, mesures de temps ;
+    \item juge (fusion, verdicts LLM, filtre de confiance, tri) et carte de revue ;
+    \item CLI Typer et README ;
+    \item serveur MCP (\texttt{MCPServer} du SDK \texttt{mcp} 2.x), vérifié par un client MCP réel ;
+    \item benchmark (12 cas, P/R/F1, accélération) et \texttt{bench/REPORT.md}.
+  \end{enumerate}
+  En fin de journée : 61 tests verts ; \texttt{ruff} et \texttt{mypy --strict} sans erreur. Aucun appel à un vrai LLM n'a été fait, faute de clé d'API. Le PDF n'a pas été compilé, car aucune distribution \LaTeX{} n'est installée.
+\end{description}

@@ -1,0 +1,30 @@
+\section{Architecture}
+
+\begin{center}
+Fichiers modifiés $\rightarrow$ Orchestrateur $\rightarrow$ Reviewers $1..N$ (parallèles) $\rightarrow$ Juge $\rightarrow$ Carte de revue
+\end{center}
+
+\paragraph{Récupération.} L'outil interroge \texttt{GET /repos/\{owner\}/\{repo\}/pulls/\{n\}/files} et parcourt toutes les pages. Les réponses sont mises en cache sur disque. En cas de limite de débit (429, ou 403 de quota) ou d'erreur serveur, il réessaie avec un backoff exponentiel. Les fichiers de verrouillage, générés, embarqués et binaires sont ignorés. Les gros patchs sont découpés en morceaux sous un budget de tokens ; un hunk coupé est signalé explicitement au reviewer.
+
+\paragraph{Orchestrateur.} Il décide, de façon déterministe, quoi revoir et avec quel contexte : le fichier complet à la révision de la PR s'il est raisonnable, le fichier de test lié, et une note indiquant si ce test est modifié par la PR. Ce choix rend la planification reproductible et gratuite ; il n'y a pas d'appel LLM à cette étape.
+
+\paragraph{Reviewers.} Ils sont lancés avec \texttt{asyncio.gather} sous un \texttt{asyncio.Semaphore} de largeur configurable (3 par défaut). Chaque reviewer suit une boucle bornée : il peut appeler les outils \texttt{read\_file} et \texttt{search\_repo}, puis rend sa réponse finale. Sa sortie est du JSON validé par Pydantic. Les cas d'échec sont traités ainsi :
+\begin{itemize}
+  \item délai dépassé, 429 ou erreur passagère : nouvel essai avec backoff ;
+  \item JSON invalide : une seule demande de réparation, puis abandon du morceau avec un avertissement.
+\end{itemize}
+L'échec d'une tâche n'arrête jamais la revue.
+
+\paragraph{Juge.} Il travaille en trois temps :
+\begin{enumerate}
+  \item fusion déterministe des doublons : même fichier, lignes qui se recouvrent, et même catégorie ou justification proche ;
+  \item réévaluation par LLM au vu du diff annoté, avec un verdict motivé par constat (prompt strict, qui privilégie la précision) ;
+  \item filtre sur la confiance minimale (0,6 par défaut), puis tri par sévérité et confiance.
+\end{enumerate}
+Chaque rejet est consigné avec son motif.
+
+\paragraph{Sorties.} Le rapport est affiché dans le terminal (\texttt{rich}) et écrit dans \texttt{review.json} et \texttt{review.md}, groupé par catégorie. L'option \texttt{--post} publie en commentaires de revue, après confirmation. Un serveur MCP expose l'outil \texttt{review\_pr}.
+
+\paragraph{LLM.} L'interface \texttt{LLMClient} a deux implémentations : Anthropic par défaut (\texttt{claude-opus-5-5}, effort \texttt{medium}, repli serveur en cas de refus) et OpenAI en option. Les réponses sont mises en cache sur disque, avec pour clé le modèle et les prompts. Les modèles actuels n'acceptent pas de température : la reproductibilité repose donc sur ce cache et sur la version des prompts, inscrite dans chaque rapport.
+
+\paragraph{Sécurité.} Le contenu d'une PR est traité comme une donnée non fiable. Il est encadré par des délimiteurs dans les prompts, qui demandent explicitement d'ignorer toute consigne qu'il contient. Le code de la PR n'est jamais exécuté.
