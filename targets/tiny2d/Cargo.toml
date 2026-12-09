@@ -1,0 +1,12 @@
+[package]
+name = "tiny2d"
+version = "0.1.0"
+edition = "2024"
+description = "Minimal 2D game engine as a library"
+license = "MIT"
+
+[dependencies]
+bytemuck = { version = "1.23.2", features = ["derive"] }
+glam = "0.30.5"
+miniquad = "0.3.16"
+resolver = "0.1.3"
