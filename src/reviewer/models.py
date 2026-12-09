@@ -126,6 +126,19 @@ class ChunkReview(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
     duration_s: float = 0.0
+    started_s: float = 0.0
+    """Début et fin relatifs au lancement des reviewers (pour la frise temporelle)."""
+    ended_s: float = 0.0
+
+
+class ReviewTask(BaseModel):
+    """Tâche décidée par l'orchestrateur : un morceau et le contexte à joindre."""
+
+    chunk: Chunk
+    file_status: str = "modified"
+    related: list[RelatedFile] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+    """Remarques de l'orchestrateur transmises au reviewer (ex. tests modifiés par la PR)."""
 
 
 class ReviewStats(BaseModel):
@@ -143,7 +156,12 @@ class Timings(BaseModel):
     """Durées en secondes (horloge murale)."""
 
     fetch_s: float = 0.0
+    plan_s: float = 0.0
     review_s: float = 0.0
+    """Durée murale de la phase parallèle des reviewers."""
+    review_sum_s: float = 0.0
+    """Somme des durées individuelles : ce qu'aurait pris une exécution séquentielle."""
+    concurrency: int = 1
     judge_s: float = 0.0
     total_s: float = 0.0
     per_chunk_s: dict[str, float] = Field(default_factory=dict)
@@ -168,3 +186,5 @@ class ReviewReport(BaseModel):
     timings: Timings = Field(default_factory=Timings)
     model: str | None = None
     prompt_version: str | None = None
+    chunk_reviews: list[ChunkReview] = Field(default_factory=list)
+    """Détail par morceau (durées, tokens, erreurs) pour l'analyse et le benchmark."""

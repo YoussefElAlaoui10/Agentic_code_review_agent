@@ -115,6 +115,7 @@ def build_user_prompt(
     pr: PullRequestInfo | None = None,
     related: list[RelatedFile] | None = None,
     file_status: str = "modified",
+    notes: list[str] | None = None,
 ) -> str:
     parts: list[str] = ["<pr_content>"]
     if pr is not None:
@@ -133,6 +134,8 @@ def build_user_prompt(
             "Attention : ce hunk était trop volumineux et a été coupé ; "
             "tu ne vois qu'une partie de la modification."
         )
+    if notes:
+        parts += ["", "Informations de l'orchestrateur :", *(f"- {n}" for n in notes)]
     parts += ["", "Diff annoté (numéro de ligne dans la nouvelle version, marqueur, code) :"]
     parts += ["```diff", annotate_patch(chunk.patch), "```"]
     for rel in related or []:
@@ -254,10 +257,11 @@ class Reviewer:
         pr: PullRequestInfo | None = None,
         related: list[RelatedFile] | None = None,
         file_status: str = "modified",
+        notes: list[str] | None = None,
     ) -> ChunkReview:
         started = time.perf_counter()
         result = ChunkReview(chunk_key=chunk.key, file=chunk.file, model=self.llm.model)
-        user = build_user_prompt(chunk, pr, related, file_status)
+        user = build_user_prompt(chunk, pr, related, file_status, notes)
 
         def account(response: LLMResponse) -> None:
             result.model = response.model
