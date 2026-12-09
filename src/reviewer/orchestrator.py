@@ -14,12 +14,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import posixpath
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
+from reviewer.cache import DiskCache
 from reviewer.fetch import (
     DEFAULT_IGNORE_GLOBS,
     FetchedPullRequest,
@@ -28,7 +30,7 @@ from reviewer.fetch import (
     fetch_pull_request,
 )
 from reviewer.judge import Judge, JudgeConfig
-from reviewer.llm import LLMClient
+from reviewer.llm import LLMClient, make_llm
 from reviewer.models import (
     ChangedFile,
     Chunk,
@@ -41,10 +43,17 @@ from reviewer.models import (
     Timings,
 )
 from reviewer.reviewer import Reviewer
+from reviewer.rules import RuleReviewer
+from reviewer.simulated import SimulatedLLM
+
+DEFAULT_PROVIDER = "rules"
 
 log = logging.getLogger(__name__)
 
-MAX_FULL_FILE_CHARS = 40_000
+# ≈ 3 000 tokens : tient dans les quotas des offres gratuites.
+MAX_FULL_FILE_CHARS = 12_000
+# Relecteur sans LLM : fichiers entiers (jusqu'à ~2 Mo) pour l'analyse statique locale.
+FULL_FILE_LIMIT = 2_000_000
 MAX_TEST_LOOKUPS = 3
 
 _TEST_SUFFIXES = ("_test.py", "_test.go", ".test.ts", ".test.js", ".spec.ts", ".spec.js")
@@ -163,10 +172,29 @@ class OrchestratorConfig:
     context_concurrency: int = 8
 
 
+class ChunkReviewer(Protocol):
+    """Ce que l'orchestrateur attend d'un relecteur : LLM (`Reviewer`) ou règles."""
+
+    @property
+    def model(self) -> str: ...
+
+    prompt_version: str
+
+    async def review(
+        self,
+        chunk: Chunk,
+        *,
+        pr: PullRequestInfo | None = None,
+        related: list[RelatedFile] | None = None,
+        file_status: str = "modified",
+        notes: list[str] | None = None,
+    ) -> ChunkReview: ...
+
+
 class Orchestrator:
     def __init__(
         self,
-        reviewer: Reviewer,
+        reviewer: ChunkReviewer,
         github: GitHubClient | None = None,
         config: OrchestratorConfig | None = None,
     ) -> None:
@@ -354,7 +382,7 @@ class Orchestrator:
                 concurrency=self.config.concurrency,
                 per_chunk_s={r.chunk_key: r.duration_s for r in results},
             ),
-            model=self.reviewer.llm.model,
+            model=self.reviewer.model,
             prompt_version=self.reviewer.prompt_version,
             chunk_reviews=results,
         )
@@ -385,14 +413,16 @@ async def apply_judge(
 
 async def run_review(
     pr_url: str,
-    llm: LLMClient,
+    llm: LLMClient | None,
     *,
+    reviewer: ChunkReviewer | None = None,
     github: GitHubClient | None = None,
     concurrency: int = 3,
     min_confidence: float = 0.6,
     judge_llm: bool = True,
     ignore_globs: Sequence[str] = DEFAULT_IGNORE_GLOBS,
     max_chunk_tokens: int = 3000,
+    max_context_chars: int = MAX_FULL_FILE_CHARS,
 ) -> tuple[ReviewReport, FetchedPullRequest]:
     """Chaîne complète : récupération → orchestrateur → reviewers → juge.
 
@@ -406,8 +436,18 @@ async def run_review(
             gh, pr_url, ignore_globs=ignore_globs, max_chunk_tokens=max_chunk_tokens
         )
         fetch_s = time.perf_counter() - t0
+        chunk_reviewer = reviewer or Reviewer(_require(llm))
+        if getattr(chunk_reviewer, "wants_full_files", False):
+            max_context_chars = max(max_context_chars, FULL_FILE_LIMIT)
         orchestrator = Orchestrator(
-            Reviewer(llm), github=gh, config=OrchestratorConfig(concurrency=concurrency)
+            chunk_reviewer,
+            github=gh,
+            config=OrchestratorConfig(
+                concurrency=concurrency,
+                attach_full_file=max_context_chars > 0,
+                attach_tests=max_context_chars > 0,
+                max_full_file_chars=max(max_context_chars, 1),
+            ),
         )
         report = await orchestrator.review(pr, fetch_s=fetch_s)
     finally:
@@ -415,14 +455,49 @@ async def run_review(
             await gh.aclose()
     judge = Judge(
         llm,
-        JudgeConfig(min_confidence=min_confidence, use_llm=judge_llm, concurrency=concurrency),
+        JudgeConfig(
+            min_confidence=min_confidence,
+            use_llm=judge_llm and llm is not None,
+            concurrency=concurrency,
+        ),
     )
     report = await apply_judge(report, judge, pr)
     report.timings.total_s = round(time.perf_counter() - t0, 3)
     return report, pr
 
 
-async def review_pull_request(pr_url: str, llm: LLMClient, **kwargs: Any) -> ReviewReport:
+def _require(llm: LLMClient | None) -> LLMClient:
+    if llm is None:
+        raise ValueError("Il faut un LLM ou un relecteur (`reviewer=`).")
+    return llm
+
+
+def make_backend(
+    provider: str | None = None,
+    model: str | None = None,
+    *,
+    effort: str = "medium",
+    cache: DiskCache | None = None,
+    fake_latency: float = 0.5,
+) -> tuple[LLMClient | None, ChunkReviewer]:
+    """Choisit le moteur de revue.
+
+    - `rules` (défaut) : relecteur à règles, sans LLM ; le juge reste déterministe.
+    - `fake` : faux LLM simulé (démonstration, mesures de parallélisme).
+    - autres : vrai LLM via `make_llm` (gemini, groq, ollama, anthropic…).
+    """
+    name = (provider or os.environ.get("LLM_PROVIDER") or DEFAULT_PROVIDER).lower()
+    if name == "rules":
+        return None, RuleReviewer()
+    llm: LLMClient
+    if name == "fake":
+        llm = SimulatedLLM(latency=fake_latency)
+    else:
+        llm = make_llm(model, provider=name, effort=effort, cache=cache)
+    return llm, Reviewer(llm)
+
+
+async def review_pull_request(pr_url: str, llm: LLMClient | None, **kwargs: Any) -> ReviewReport:
     """Comme `run_review`, mais ne renvoie que le rapport."""
     report, _ = await run_review(pr_url, llm, **kwargs)
     return report

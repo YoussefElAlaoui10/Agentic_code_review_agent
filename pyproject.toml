@@ -9,13 +9,14 @@ dependencies = [
     "pydantic>=2.7",
     "typer>=0.12",
     "rich>=13.7",
-    "anthropic>=2.18.0",
     "mcp>=2.3.0",
+    "openai>=3.66.0",
+    "ruff>=0.6",
 ]
 
 [project.optional-dependencies]
-openai = [
-    "openai>=1.50",
+anthropic = [
+    "anthropic>=2.18.0",
 ]
 
 [project.scripts]
@@ -29,7 +30,7 @@ dev = [
     "respx>=0.21",
     "ruff>=0.6",
     "mypy>=1.11",
-    "openai>=3.66.0",
+    "anthropic>=2.18.0",
 ]
 
 [build-system]
@@ -46,6 +47,10 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 allowed-confusables = ["×", "’"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tables de messages en français : lignes longues assumées.
+"src/reviewer/rules.py" = ["E501"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

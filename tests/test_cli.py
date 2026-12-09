@@ -14,6 +14,7 @@ from reviewer.fetch import API_ROOT, commentable_lines
 from reviewer.llm import LLMError
 from reviewer.models import Finding, ReviewReport
 from reviewer.report import build_review_payload
+from reviewer.reviewer import Reviewer
 
 from .fakes import FakeLLM, finding, findings_json
 
@@ -72,7 +73,7 @@ def mock_github() -> respx.Route:
 @pytest.fixture
 def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
     llm = FakeLLM([findings_json(finding(line_start=2, line_end=2)), judge_keep_all])
-    monkeypatch.setattr(cli, "make_llm", lambda *a, **kw: llm)
+    monkeypatch.setattr(cli, "make_backend", lambda *a, **kw: (llm, Reviewer(llm)))
     return llm
 
 
@@ -109,7 +110,7 @@ def test_fail_on(tmp_path: Path, fake_llm: FakeLLM) -> None:
 def test_tous_les_reviewers_echouent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     mock_github()
     llm = FakeLLM([LLMError("HTTP 401 identifiants invalides")])
-    monkeypatch.setattr(cli, "make_llm", lambda *a, **kw: llm)
+    monkeypatch.setattr(cli, "make_backend", lambda *a, **kw: (llm, Reviewer(llm)))
     result = run(tmp_path, "-q")
     assert result.exit_code == cli.EXIT_ERROR
     assert "Tous les reviewers ont échoué" in result.output

@@ -11,6 +11,7 @@ import reviewer.mcp_server as srv
 from reviewer.fetch import API_ROOT, GitHubClient
 from reviewer.llm import LLMError
 from reviewer.models import ReviewReport
+from reviewer.reviewer import Reviewer
 
 from .fakes import FakeLLM, finding, findings_json
 
@@ -74,7 +75,7 @@ def no_disk_cache(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def use_llm(monkeypatch: pytest.MonkeyPatch, llm: FakeLLM) -> None:
-    monkeypatch.setattr(srv, "llm_factory", lambda: llm)
+    monkeypatch.setattr(srv, "backend_factory", lambda: (llm, Reviewer(llm)))
 
 
 async def test_outil_expose() -> None:

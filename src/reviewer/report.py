@@ -11,6 +11,8 @@ from rich.table import Table
 from rich.text import Text
 
 from reviewer.models import Category, Finding, ReviewReport
+from reviewer.rules import RULES_MODEL
+from reviewer.simulated import is_simulated
 
 CATEGORY_ORDER: tuple[Category, ...] = ("bug", "test", "perf", "style")
 CATEGORY_LABEL: dict[str, str] = {
@@ -22,6 +24,22 @@ CATEGORY_LABEL: dict[str, str] = {
 SEVERITY_LABEL = {"high": "élevée", "medium": "moyenne", "low": "faible"}
 SEVERITY_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 SEVERITY_STYLE = {"high": "bold red", "medium": "yellow", "low": "cyan"}
+
+
+def engine_notice(report: ReviewReport) -> str | None:
+    """Avertissement à afficher selon le moteur utilisé (simulé, règles)."""
+    if is_simulated(report.model):
+        return (
+            "RÉSULTATS SIMULÉS : aucun LLM n'a relu ce code. Les constats ci-dessous sont "
+            "générés pour la démonstration et ne disent rien de la qualité de la PR."
+        )
+    if report.model == RULES_MODEL:
+        return (
+            "Relecteur à règles, sans LLM : seuls des motifs connus sont détectés "
+            "(ruff, débogage oublié, exceptions, secrets, tests manquants…) ; "
+            "les erreurs de logique lui échappent."
+        )
+    return None
 
 
 def location(f: Finding) -> str:
@@ -52,6 +70,7 @@ def render_markdown(report: ReviewReport) -> str:
     out: list[str] = [
         "# Revue de code automatisée",
         "",
+        *([f"> ⚠️ **{notice}**", ""] if (notice := engine_notice(report)) else []),
         f"**PR :** {report.pr_url}  ",
         f"**Modèle :** `{report.model or '?'}` · prompts `{report.prompt_version or '?'}`  ",
         f"**Constats retenus :** {s.findings_final} (sur {s.findings_raw} proposés, "
@@ -151,6 +170,10 @@ def print_card(report: ReviewReport, console: Console | None = None) -> None:
         f"{s.findings_dropped} écarté(s) · {s.chunks_total} morceau(x), "
         f"{s.chunks_failed} en échec · {t.total_s:.1f}s"
     )
+    notice = engine_notice(report)
+    if notice:
+        style = "bold red" if is_simulated(report.model) else "yellow"
+        summary.append(f"\n{notice}", style=style)
     console.print(Panel(summary, title="Review Card", border_style="blue"))
 
     if not report.findings:
@@ -227,6 +250,7 @@ def build_review_payload(
     body = [
         f"### Revue automatisée : {s.findings_final} constat(s) retenu(s)",
         "",
+        *([f"> {notice}", ""] if (notice := engine_notice(report)) else []),
         f"_{s.findings_raw} proposés par les reviewers, {s.findings_dropped} écartés par le juge "
         f"· modèle `{report.model or '?'}`._",
     ]

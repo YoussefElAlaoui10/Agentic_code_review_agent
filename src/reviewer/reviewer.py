@@ -240,6 +240,10 @@ class Reviewer:
         self.use_schema = use_schema
         self.system, self.prompt_version = load_prompt("reviewer")
 
+    @property
+    def model(self) -> str:
+        return self.llm.model
+
     async def _call(self, user: str, label: str) -> LLMResponse:
         schema = FINDINGS_SCHEMA if self.use_schema else None
         return await call_with_retries(

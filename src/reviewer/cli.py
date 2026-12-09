@@ -20,9 +20,8 @@ from reviewer.fetch import (
     commentable_lines,
     parse_pr_url,
 )
-from reviewer.llm import make_llm
 from reviewer.models import SEVERITY_RANK, ReviewReport
-from reviewer.orchestrator import run_review
+from reviewer.orchestrator import make_backend, run_review
 from reviewer.report import build_review_payload, print_card, write_outputs
 
 app = typer.Typer(
@@ -35,6 +34,13 @@ err = Console(stderr=True)
 
 
 class Provider(StrEnum):
+    rules = "rules"
+    fake = "fake"
+    gemini = "gemini"
+    groq = "groq"
+    openrouter = "openrouter"
+    hetzner = "hetzner"
+    ollama = "ollama"
     anthropic = "anthropic"
     openai = "openai"
 
@@ -88,26 +94,34 @@ async def _main(
     cache_dir: Path,
     ignore: list[str],
     max_chunk_tokens: int,
+    context_chars: int,
+    fake_latency: float,
     post: bool,
     yes: bool,
     quiet: bool,
 ) -> ReviewReport:
     gh_cache = DiskCache(cache_dir, "github") if use_cache else None
     llm_cache = DiskCache(cache_dir, "llm") if use_cache else None
-    llm = make_llm(
-        model, provider=provider.value if provider else None, effort=effort.value, cache=llm_cache
+    llm, reviewer = make_backend(
+        provider.value if provider else None,
+        model,
+        effort=effort.value,
+        cache=llm_cache,
+        fake_latency=fake_latency,
     )
     async with GitHubClient(cache=gh_cache) as gh:
         with console.status(f"Revue de {pr_url} (concurrence {concurrency})…", spinner="dots"):
             report, pr = await run_review(
                 pr_url,
                 llm,
+                reviewer=reviewer,
                 github=gh,
                 concurrency=concurrency,
                 min_confidence=min_confidence,
                 judge_llm=judge,
                 ignore_globs=[*DEFAULT_IGNORE_GLOBS, *ignore],
                 max_chunk_tokens=max_chunk_tokens,
+                max_context_chars=context_chars,
             )
         if not quiet:
             print_card(report, console)
@@ -143,11 +157,19 @@ def review(
     ] = 0.6,
     model: Annotated[
         str | None,
-        typer.Option("--model", "-m", help="Modèle (défaut : claude-opus-5-5 pour Anthropic)."),
+        typer.Option(
+            "--model",
+            "-m",
+            help="Modèle du LLM (défaut : selon le fournisseur).",
+        ),
     ] = None,
     provider: Annotated[
         Provider | None,
-        typer.Option("--provider", help="Fournisseur LLM (défaut : $LLM_PROVIDER ou anthropic)."),
+        typer.Option(
+            "--provider",
+            help="Moteur : rules (sans LLM, défaut), fake (simulé), ou un LLM "
+            "(gemini, groq, openrouter, hetzner, ollama gratuits ; anthropic, openai payants).",
+        ),
     ] = None,
     effort: Annotated[Effort, typer.Option("--effort", help="Effort (Anthropic).")] = Effort.medium,
     judge: Annotated[
@@ -169,6 +191,20 @@ def review(
     max_chunk_tokens: Annotated[
         int, typer.Option("--max-chunk-tokens", min=200, help="Budget par morceau de diff.")
     ] = 3000,
+    context_chars: Annotated[
+        int,
+        typer.Option(
+            "--context-chars",
+            min=0,
+            help="Contexte joint par morceau (fichier, test), en caractères ; 0 = diff seul.",
+        ),
+    ] = 12_000,
+    fake_latency: Annotated[
+        float,
+        typer.Option(
+            "--fake-latency", min=0.0, help="Latence simulée par appel (--provider fake)."
+        ),
+    ] = 0.5,
     post: Annotated[
         bool,
         typer.Option(
@@ -187,7 +223,8 @@ def review(
 ) -> None:
     """Relit une pull request GitHub et produit une Review Card.
 
-    Variables d'environnement : GITHUB_TOKEN, LLM_PROVIDER, ANTHROPIC_API_KEY / OPENAI_API_KEY.
+    Variables d'environnement : GITHUB_TOKEN (lecture des PR), LLM_PROVIDER et la clé gratuite
+    du fournisseur (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, HETZNER_API_KEY).
     """
     logging.basicConfig(
         level=logging.INFO if verbose else logging.WARNING,
@@ -215,6 +252,8 @@ def review(
                 cache_dir=cache_dir,
                 ignore=ignore or [],
                 max_chunk_tokens=max_chunk_tokens,
+                context_chars=context_chars,
+                fake_latency=fake_latency,
                 post=post,
                 yes=yes,
                 quiet=quiet,
@@ -230,8 +269,8 @@ def review(
     s = report.stats
     if s.chunks_total and s.chunks_failed == s.chunks_total:
         err.print(
-            "[red]Tous les reviewers ont échoué.[/red] Vérifier les identifiants du LLM "
-            "(`ant auth login` ou ANTHROPIC_API_KEY ; OPENAI_API_KEY pour OpenAI) "
+            "[red]Tous les reviewers ont échoué.[/red] Vérifier l'accès au LLM "
+            "(clé du fournisseur, ex. GEMINI_API_KEY ; Ollama : serveur lancé) "
             "et le détail dans review.md."
         )
         raise typer.Exit(EXIT_ERROR)

@@ -1,8 +1,13 @@
-"""Interface LLM minimale, implémentations Anthropic et OpenAI, cache et retries.
+"""Interface LLM minimale, plusieurs fournisseurs, cache et retries.
 
-Le fournisseur est choisi par la variable d'environnement `LLM_PROVIDER`
-(`anthropic` par défaut, ou `openai`). Les clés (`ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY`) sont lues par les SDK eux-mêmes et ne sont jamais journalisées.
+Le fournisseur est choisi par `--provider` ou la variable `LLM_PROVIDER` (sans LLM :
+`rules` et `fake`, voir `orchestrator.make_backend`). Les fournisseurs gratuits
+(sans carte bancaire, compte gratuit + clé) passent tous par l'API compatible
+OpenAI ; voir `FREE_PROVIDERS`. Ollama tourne en local.
+`anthropic` et `openai` sont payants et optionnels.
+
+Les clés ne sont lues que dans l'environnement ; elles ne sont jamais journalisées
+ni mises en cache.
 """
 
 from __future__ import annotations
@@ -13,6 +18,7 @@ import logging
 import os
 import random
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
@@ -21,7 +27,58 @@ from reviewer.cache import DiskCache, hash_key
 
 log = logging.getLogger(__name__)
 
+DEFAULT_PROVIDER = "gemini"
 DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
+
+
+@dataclass(frozen=True)
+class CompatProvider:
+    """Service gratuit compatible OpenAI (offres vérifiées fin 2026, à revérifier)."""
+
+    label: str
+    base_url: str
+    key_env: str
+    model_env: str
+    default_model: str | None
+    signup: str
+
+
+FREE_PROVIDERS: dict[str, CompatProvider] = {
+    "gemini": CompatProvider(
+        "Google Gemini",
+        "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "GEMINI_API_KEY",
+        "GEMINI_MODEL",
+        "gemini-2.5-flash",
+        "clé gratuite sur https://aistudio.google.com/apikey (compte Google)",
+    ),
+    "groq": CompatProvider(
+        "Groq",
+        "https://api.groq.com/openai/v1",
+        "GROQ_API_KEY",
+        "GROQ_MODEL",
+        "openai/gpt-oss-120b",
+        "clé gratuite sur https://console.groq.com/keys",
+    ),
+    "openrouter": CompatProvider(
+        "OpenRouter",
+        "https://openrouter.ai/api/v1",
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_MODEL",
+        None,  # la liste des modèles « :free » change souvent : à choisir explicitement
+        "clé gratuite sur https://openrouter.ai/keys (modèles suffixés « :free »)",
+    ),
+    "hetzner": CompatProvider(
+        "Hetzner Inference",
+        "https://inference.hetzner.com/api/v1",
+        "HETZNER_API_KEY",
+        "HETZNER_MODEL",
+        "Qwen/Qwen3.6-35B-A3B-FP8",
+        "jeton gratuit depuis un compte Hetzner (service expérimental)",
+    ),
+}
+DEFAULT_OLLAMA_URL = "http://localhost:11434/v1"
+DEFAULT_OLLAMA_MODEL = "qwen2.5-coder:7b"
 
 
 class LLMResponse(BaseModel):
@@ -143,56 +200,105 @@ class AnthropicClient:
 
 
 class OpenAIClient:
-    """Modèles OpenAI via le SDK officiel `openai` (Structured Outputs)."""
+    """API « chat completions » via le SDK `openai` : OpenAI, ou tout service compatible
+    (Gemini, Groq, OpenRouter, Hetzner, Ollama…) en passant `base_url` et `api_key`.
 
-    def __init__(self, model: str, *, max_tokens: int = 16000, timeout: float = 120.0) -> None:
+    Si le service refuse la sortie contrainte par schéma, on bascule une fois pour
+    toutes sur du JSON libre (validé ensuite par Pydantic comme d'habitude).
+    """
+
+    def __init__(
+        self,
+        model: str,
+        *,
+        provider: str = "openai",
+        base_url: str | None = None,
+        api_key: str | None = None,
+        max_tokens: int = 16000,
+        token_param: str = "max_completion_tokens",
+        timeout: float = 120.0,
+    ) -> None:
         import openai
 
         self.model = model
+        self.provider = provider
         self.max_tokens = max_tokens
-        self._client = openai.AsyncOpenAI(timeout=timeout, max_retries=0)
+        self.token_param = token_param
+        self.schema_supported = True
+        self._client = openai.AsyncOpenAI(
+            api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0
+        )
 
     async def complete(
         self, system: str, user: str, *, json_schema: dict[str, Any] | None = None
     ) -> LLMResponse:
         import openai
 
-        kwargs: dict[str, Any] = {}
-        if json_schema is not None:
+        label = self.provider
+        kwargs: dict[str, Any] = {self.token_param: self.max_tokens}
+        if json_schema is not None and self.schema_supported:
             kwargs["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {"name": "review", "schema": json_schema, "strict": True},
             }
+        from openai.types.chat import ChatCompletionMessageParam
+
+        messages: list[ChatCompletionMessageParam] = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]
         try:
-            response = await self._client.chat.completions.create(
-                model=self.model,
-                max_completion_tokens=self.max_tokens,
-                messages=[
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                **kwargs,
-            )
+            try:
+                response = await self._client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    **kwargs,
+                )
+            except openai.BadRequestError as exc:
+                if "response_format" not in kwargs:
+                    raise
+                log.warning(
+                    "%s : sortie par schéma refusée (%s), bascule en JSON libre", label, exc.message
+                )
+                self.schema_supported = False
+                kwargs.pop("response_format")
+                response = await self._client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    **kwargs,
+                )
+        except openai.AuthenticationError as exc:
+            raise LLMError(f"{label} : identifiants refusés (HTTP 401)") from exc
+        except openai.PermissionDeniedError as exc:
+            raise LLMError(f"{label} : accès refusé (HTTP 403) {exc.message}") from exc
         except openai.RateLimitError as exc:
             retry_after = exc.response.headers.get("retry-after")
             raise LLMRateLimitError(
-                "OpenAI : limite de débit (429)",
+                f"{label} : limite de débit (429)",
                 float(retry_after) if retry_after and retry_after.isdigit() else None,
             ) from exc
         except (openai.APITimeoutError, openai.APIConnectionError) as exc:
-            raise LLMTransientError(f"OpenAI : {type(exc).__name__}") from exc
+            raise LLMTransientError(f"{label} : {type(exc).__name__}") from exc
         except openai.InternalServerError as exc:
-            raise LLMTransientError(f"OpenAI : erreur serveur {exc.status_code}") from exc
+            raise LLMTransientError(f"{label} : erreur serveur {exc.status_code}") from exc
         except openai.APIStatusError as exc:
-            raise LLMError(f"OpenAI : HTTP {exc.status_code} {exc.message}") from exc
+            raise LLMError(f"{label} : HTTP {exc.status_code} {exc.message}") from exc
 
+        if not hasattr(response, "choices"):
+            # Proxy, page d'erreur ou service non compatible : la réponse n'est pas du JSON.
+            raise LLMError(
+                f"{label} : réponse inattendue du service ({type(response).__name__} : "
+                f"{str(response)[:80]!r}) — vérifier l'URL et l'accès réseau"
+            )
+        if not response.choices:
+            raise LLMTransientError(f"{label} : réponse vide")
         choice = response.choices[0]
-        if choice.message.refusal:
-            raise LLMRefusal("OpenAI : le modèle a refusé la requête")
+        if getattr(choice.message, "refusal", None):
+            raise LLMRefusal(f"{label} : le modèle a refusé la requête")
         usage = response.usage
         return LLMResponse(
             text=choice.message.content or "",
-            model=response.model,
+            model=response.model or self.model,
             input_tokens=usage.prompt_tokens if usage else 0,
             output_tokens=usage.completion_tokens if usage else 0,
         )
@@ -214,6 +320,7 @@ class CachedLLM:
     ) -> LLMResponse:
         key = hash_key(
             type(self.inner).__name__,
+            str(getattr(self.inner, "provider", "")),
             self.inner.model,
             str(getattr(self.inner, "effort", "")),
             system,
@@ -230,6 +337,9 @@ class CachedLLM:
 # --------------------------------------------------------------------------- fabrique
 
 
+PROVIDERS = (*FREE_PROVIDERS, "ollama", "anthropic", "openai")
+
+
 def make_llm(
     model: str | None = None,
     *,
@@ -237,10 +347,36 @@ def make_llm(
     effort: str = "medium",
     cache: DiskCache | None = None,
 ) -> LLMClient:
-    """Construit le client LLM selon `LLM_PROVIDER` (anthropic | openai)."""
-    provider = (provider or os.environ.get("LLM_PROVIDER") or "anthropic").lower()
+    """Construit le client LLM selon `provider` ou `LLM_PROVIDER` (défaut : gemini, gratuit)."""
+    provider = (provider or os.environ.get("LLM_PROVIDER") or DEFAULT_PROVIDER).lower()
     client: LLMClient
-    if provider == "anthropic":
+    if provider in FREE_PROVIDERS:
+        spec = FREE_PROVIDERS[provider]
+        key = os.environ.get(spec.key_env)
+        if not key:
+            raise ValueError(f"{spec.label} a besoin de {spec.key_env} : {spec.signup}.")
+        name = model or os.environ.get(spec.model_env) or spec.default_model
+        if not name:
+            raise ValueError(f"Préciser le modèle {spec.label} avec --model ou {spec.model_env}.")
+        client = OpenAIClient(
+            name,
+            provider=spec.label,
+            base_url=spec.base_url,
+            api_key=key,
+            max_tokens=4000,
+            token_param="max_tokens",
+        )
+    elif provider == "ollama":
+        client = OpenAIClient(
+            model or os.environ.get("OLLAMA_MODEL") or DEFAULT_OLLAMA_MODEL,
+            provider="Ollama",
+            base_url=os.environ.get("OLLAMA_BASE_URL") or DEFAULT_OLLAMA_URL,
+            api_key="ollama",  # ignoré par Ollama, exigé par le SDK
+            max_tokens=4000,
+            token_param="max_tokens",
+            timeout=600.0,
+        )
+    elif provider == "anthropic":
         client = AnthropicClient(model or DEFAULT_ANTHROPIC_MODEL, effort=effort)
     elif provider == "openai":
         name = model or os.environ.get("OPENAI_MODEL")
@@ -248,7 +384,7 @@ def make_llm(
             raise ValueError("Préciser le modèle OpenAI avec --model ou OPENAI_MODEL.")
         client = OpenAIClient(name)
     else:
-        raise ValueError(f"LLM_PROVIDER inconnu : {provider!r} (attendu : anthropic ou openai)")
+        raise ValueError(f"LLM_PROVIDER inconnu : {provider!r} (attendu : {', '.join(PROVIDERS)})")
     return CachedLLM(client, cache) if cache is not None else client
 
 

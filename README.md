@@ -10,10 +10,10 @@ Fichiers modifiés ──► Orchestrateur ──► Reviewer 1..N (en parallèl
 |---|---|---|
 | Récupération | `fetch.py` | `GET /pulls/{n}` et `/pulls/{n}/files` (paginé), filtrage des lockfiles / fichiers générés / binaires, découpage des gros patchs par hunk sous un budget de tokens. |
 | Orchestrateur | `orchestrator.py` | Décide quoi relire et quel contexte joindre à chaque morceau : fichier à la tête de la PR (entier, ou extrait centré sur les lignes modifiées), test associé, tests modifiés par la PR. Plus gros morceaux en premier. |
-| Reviewers | `reviewer.py` | Un appel LLM par morceau, en parallèle (`asyncio.gather` + `Semaphore(N)`). Sortie JSON validée par Pydantic, une tentative de réparation, timeouts, retries avec backoff, gestion du 429. Un échec n'arrête jamais la revue. |
+| Reviewers | `reviewer.py`, `rules.py` | Un relecteur par morceau : LLM (`reviewer.py`) ou **règles sans LLM** (`rules.py`, défaut). Un appel LLM par morceau, en parallèle (`asyncio.gather` + `Semaphore(N)`). Sortie JSON validée par Pydantic, une tentative de réparation, timeouts, retries avec backoff, gestion du 429. Un échec n'arrête jamais la revue. |
 | Juge | `judge.py` | Fusionne les doublons, recalibre confiance et sévérité avec le diff sous les yeux, écarte ce qui est sous `--min-confidence`, trie par sévérité puis confiance. Chaque rejet est tracé avec son motif. |
 | Review Card | `report.py` | Carte terminal (`rich`), `review.json`, `review.md`, groupés par catégorie ; option `--post` pour publier en commentaires sur la PR. |
-| LLM | `llm.py` | Interface `LLMClient` : Anthropic (défaut) ou OpenAI, choisis par `LLM_PROVIDER` ; cache disque des réponses. |
+| Moteurs | `rules.py`, `simulated.py`, `llm.py` | `rules` (défaut, sans LLM), `fake` (LLM simulé), ou un vrai LLM derrière l'interface `LLMClient` (gratuits avec clé : Gemini, Groq, OpenRouter, Hetzner ; local : Ollama ; payants : Anthropic, OpenAI) ; cache disque des réponses. |
 
 Les prompts système sont dans [`prompts/reviewer.md`](prompts/reviewer.md) et [`prompts/judge.md`](prompts/judge.md) ; leur hash est consigné dans chaque rapport.
 
@@ -23,45 +23,73 @@ Python 3.11+ et [uv](https://docs.astral.sh/uv/) :
 
 ```bash
 uv sync                       # dépendances + outils de dev
-uv sync --extra openai        # si on veut utiliser OpenAI
+uv sync --extra anthropic     # seulement pour le fournisseur payant Anthropic
 ```
 
-## Configuration
+## Moteurs de revue : aucun coût par défaut
 
-Toujours par variables d'environnement (jamais dans le code, jamais journalisées) ; `.env.example` liste les noms.
+Le prototype tourne **sans LLM, sans clé et sans compte**. Le moteur se choisit avec `--provider` (ou `LLM_PROVIDER`) :
 
-| Variable | Rôle |
-|---|---|
-| `GITHUB_TOKEN` | Lecture de la PR (sans token : 60 requêtes/heure). Avec `gh` : `export GITHUB_TOKEN=$(gh auth token)`. |
-| `LLM_PROVIDER` | `anthropic` (défaut) ou `openai`. |
-| `ANTHROPIC_API_KEY` | Clé Anthropic. Alternative : `ant auth login`, que le SDK lit automatiquement. |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | Pour OpenAI (le modèle est obligatoire : `--model` ou `OPENAI_MODEL`). |
+| Moteur | Coût | Ce qu'il fait | À utiliser pour |
+|---|---|---|---|
+| **`rules`** (défaut) | gratuit, hors ligne | Relecteur à règles : **ruff** sur les lignes ajoutées (analyse statique, le code n'est jamais exécuté), débogage oublié (`breakpoint`, `debugger`, `print`), `except` trop large ou exception avalée, `eval`/`exec`, `shell=True`, TLS désactivé, secret en clair, fonctions C dangereuses, nouvelle logique sans test. Constats **réels** et déterministes ; les erreurs de logique lui échappent. | Revues réelles sans LLM, **référence de base** du benchmark |
+| **`fake`** | gratuit, hors ligne | Faux LLM : passe par toute la chaîne LLM (reviewer, réparation JSON, juge) avec une latence simulée (`--fake-latency`), et renvoie des constats **marqués `[SIMULÉ]`**, sans aucune analyse. La carte affiche un avertissement. | Démonstrations, tests de bout en bout, **mesures de parallélisme** |
+| un LLM (ci-dessous) | gratuit avec une clé, ou payant | Vraie relecture par un modèle de langage. | Mesurer la **qualité** d'une revue LLM |
+
+Avec `rules`, le juge reste déterministe (fusion des doublons, seuil, tri) : aucun appel réseau autre que GitHub.
+
+### Vrais LLM (optionnels)
+
+Ces services ont une offre gratuite **sans carte bancaire** (compte gratuit + clé), tous via l'API compatible OpenAI :
+
+| `--provider` | Inscription (gratuite) | Variable | Modèle par défaut | Quotas gratuits (indicatifs, fin 2026) |
+|---|---|---|---|---|
+| `gemini` (défaut) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey), compte Google | `GEMINI_API_KEY` | `gemini-2.5-flash` (`GEMINI_MODEL`) | non publiés, visibles dans AI Studio |
+| `groq` | [console.groq.com/keys](https://console.groq.com/keys) | `GROQ_API_KEY` | `openai/gpt-oss-120b` (`GROQ_MODEL`) | ≈ 30 req/min, 1 000 req/jour, 200 000 tokens/jour |
+| `openrouter` | [openrouter.ai/keys](https://openrouter.ai/keys) | `OPENROUTER_API_KEY` | à choisir, suffixe `:free` (`OPENROUTER_MODEL`) | ≈ 20 req/min, 50 req/jour |
+| `hetzner` | compte Hetzner, service expérimental | `HETZNER_API_KEY` | `Qwen/Qwen3.6-35B-A3B-FP8` (`HETZNER_MODEL`) | élevés, sans garantie de service |
+| `ollama` | [ollama.com](https://ollama.com), en local | — (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`) | `qwen2.5-coder:7b` | aucun, mais ≈ 8 Go de RAM libres |
+| `anthropic`, `openai` | payants | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | `claude-opus-5-5` / à choisir | — |
+
+Ces offres changent souvent (GitHub Models, par exemple, a fermé le 30 juillet 2026) : vérifier les quotas sur la page de chaque service. Sur l'offre gratuite de Gemini, Google peut utiliser les requêtes pour améliorer ses produits ; ce n'est pas un problème pour du code public comme dask, mais ne pas y envoyer de code confidentiel.
 
 PowerShell :
 
 ```powershell
-$env:GITHUB_TOKEN = gh auth token
-$env:ANTHROPIC_API_KEY = "…"
+$env:GITHUB_TOKEN = gh auth token          # lecture des PR
+uv run review https://github.com/dask/dask/pull/12797                     # sans LLM (rules)
+$env:GEMINI_API_KEY = "…"                  # optionnel : clé gratuite Google AI Studio
+uv run review https://github.com/dask/dask/pull/12797 --provider gemini --concurrency 1
 ```
+
+**Rester dans les quotas gratuits d'un LLM :**
+- le cache disque (`.cache/`) rend chaque revue déjà faite gratuite et instantanée à rejouer ;
+- les erreurs 429 sont gérées (attente du délai indiqué, puis nouvelle tentative) ;
+- `--context-chars` limite le contexte joint à chaque morceau (12 000 caractères ≈ 3 000 tokens par défaut, `0` = diff seul) ;
+- `--no-judge` économise les appels du juge, `--concurrency 1` lisse le débit.
+
+Si un service refuse la sortie JSON contrainte par schéma, le client bascule automatiquement sur du JSON libre, toujours validé par Pydantic.
 
 ## Utilisation
 
 ```bash
-uv run review https://github.com/dask/dask/pull/12803 --concurrency 3 --min-confidence 0.6 --model claude-opus-5-5
+uv run review https://github.com/dask/dask/pull/12803 --concurrency 3 --min-confidence 0.6 --provider rules
 ```
 
 | Option | Défaut | Effet |
 |---|---|---|
 | `--concurrency`, `-c` | 3 | Nombre de reviewers (et d'appels du juge) en parallèle. |
 | `--min-confidence` | 0.6 | Seuil sous lequel le juge écarte un constat. |
-| `--model`, `-m` | `claude-opus-5-5` | Modèle (`claude-sonnet-5-5` coûte deux fois moins cher). |
-| `--provider` | `$LLM_PROVIDER` | `anthropic` ou `openai`. |
-| `--effort` | `medium` | Niveau d'effort (Anthropic). |
+| `--model`, `-m` | selon le fournisseur | Modèle (voir le tableau des fournisseurs). |
+| `--provider` | `$LLM_PROVIDER` ou `rules` | `rules` (sans LLM), `fake` (simulé), `gemini`, `groq`, `openrouter`, `hetzner`, `ollama`, `anthropic`, `openai`. |
+| `--fake-latency` | 0.5 | Latence simulée par appel avec `--provider fake`. |
+| `--effort` | `medium` | Niveau d'effort (Anthropic uniquement). |
 | `--judge / --no-judge` | juge actif | `--no-judge` : reviewers seuls (doublons fusionnés et seuil appliqués quand même). |
 | `--out`, `-o` | `.` | Dossier de `review.json` et `review.md`. |
 | `--cache / --no-cache`, `--cache-dir` | `.cache` | Cache disque des réponses GitHub et LLM (revues rejouables gratuitement). |
 | `--ignore` | — | Motif glob supplémentaire à ignorer (répétable). |
 | `--max-chunk-tokens` | 3000 | Budget par morceau de diff. |
+| `--context-chars` | 12000 | Contexte joint par morceau (fichier, test) ; `0` = diff seul. |
 | `--post` | désactivé | Publie la review en commentaires sur la PR, **après confirmation** (`--yes` pour l'automatiser). |
 | `--fail-on` | `none` | Code de sortie 3 si un constat atteint cette sévérité (utile en CI). |
 | `--quiet`, `--verbose` | — | Sans carte terminal / journal détaillé (début et fin de chaque reviewer). |
@@ -70,32 +98,33 @@ Codes de sortie : `0` succès, `1` erreur GitHub ou tous les reviewers en échec
 
 ## Exemple d'exécution
 
-> ⚠️ **Exemple simulé.** Aucune clé LLM n'était disponible au moment d'écrire ce README : la carte ci-dessous vient des tests (LLM factice) et montre le **format** de sortie, pas une vraie revue. À remplacer par un vrai run dès qu'une clé est disponible.
+Vraie revue de [dask/dask#12797](https://github.com/dask/dask/pull/12797) (« lint: Remove SIM102 suppression », 20 fichiers) avec le moteur par défaut, sans LLM :
 
 ```text
-$ uv run review https://github.com/o/r/pull/1
-┌──────────────────────────────── Review Card ────────────────────────────────┐
-│ https://github.com/o/r/pull/1                                               │
-│ 3 constat(s) retenu(s) sur 4 · 1 écarté(s) · 0 morceau(x), 0 en échec · 0.0s│
-└─────────────────────────────────────────────────────────────────────────────┘
+$ uv run review https://github.com/dask/dask/pull/12797
+┌──────────────────────────────────── Review Card ────────────────────────────────────┐
+│ https://github.com/dask/dask/pull/12797                                             │
+│ 3 constat(s) retenu(s) sur 3 · 0 écarté(s) · 20 morceau(x), 0 en échec              │
+│ Relecteur à règles, sans LLM : seuls des motifs connus sont détectés (ruff, débogage│
+│ oublié, exceptions, secrets, tests manquants…) ; les erreurs de logique lui         │
+│ échappent.                                                                          │
+└─────────────────────────────────────────────────────────────────────────────────────┘
 
-Bugs (1)
-┌──────────┬─────────────────┬──────────────────────────────────────────┬───────┐
-│ Sév.     │ Emplacement     │ Constat                                  │ Conf. │
-├──────────┼─────────────────┼──────────────────────────────────────────┼───────┤
-│ élevée   │ pkg/core.py:3   │ Division par zéro                        │  0.90 │
-│          │                 │ `total / count` plante si `count == 0`.  │       │
-│          │                 │ → Retourner 0 si count vaut 0.           │       │
-└──────────┴─────────────────┴──────────────────────────────────────────┴───────┘
-…
+Style (3)
+│ faible │ dask/array/fft.py:153                        │ ruff B028 : No explicit `stacklevel` … │ 0.65 │
+│ faible │ dask/dataframe/dask_expr/_collection.py:4250 │ ruff B028 : No explicit `stacklevel` … │ 0.65 │
+│ faible │ dask/dataframe/dask_expr/_collection.py:4809 │ ruff B028 : No explicit `stacklevel` … │ 0.65 │
+
 Rapport écrit dans review.json et review.md
 ```
 
-Sans identifiants LLM, la commande s'arrête proprement (code 1) :
+Les trois constats sont réels : la PR réécrit des blocs contenant `warnings.warn(...)` sans `stacklevel`. Sur des PR dask déjà relues et fusionnées (#12800, #12803, #12804, #12819), le moteur `rules` ne signale rien, ce qui est attendu : son intérêt se mesure sur des PR contenant des bugs connus (benchmark).
+
+Si le LLM est inaccessible, la commande s'arrête proprement (code 1) :
 
 ```text
-Tous les reviewers ont échoué. Vérifier les identifiants du LLM (`ant auth login` ou
-ANTHROPIC_API_KEY ; OPENAI_API_KEY pour OpenAI) et le détail dans review.md.
+Tous les reviewers ont échoué. Vérifier l'accès au LLM (clé du fournisseur, ex. GEMINI_API_KEY ;
+Ollama : serveur lancé) et le détail dans review.md.
 ```
 
 ## Serveur MCP
@@ -116,7 +145,7 @@ uv run review-mcp
 Ajout à Claude Code :
 
 ```bash
-claude mcp add revue-de-code -e GITHUB_TOKEN=... -e ANTHROPIC_API_KEY=... -- uv --directory /chemin/vers/Agentic_code_review_agent run review-mcp
+claude mcp add revue-de-code -e GITHUB_TOKEN=... -- uv --directory /chemin/vers/Agentic_code_review_agent run review-mcp
 ```
 
 Ou dans la configuration JSON d'un client MCP (Claude Desktop, Zed…) :
@@ -127,7 +156,7 @@ Ou dans la configuration JSON d'un client MCP (Claude Desktop, Zed…) :
     "revue-de-code": {
       "command": "uv",
       "args": ["--directory", "/chemin/vers/Agentic_code_review_agent", "run", "review-mcp"],
-      "env": { "GITHUB_TOKEN": "...", "ANTHROPIC_API_KEY": "..." }
+      "env": { "GITHUB_TOKEN": "...", "LLM_PROVIDER": "rules" }
     }
   }
 }
@@ -135,15 +164,15 @@ Ou dans la configuration JSON d'un client MCP (Claude Desktop, Zed…) :
 
 ## Mesures de parallélisme
 
-Sur `dask/dask#12800` (29 morceaux, contexte GitHub réel, **LLM simulé** à 0,3 s par appel) :
+Sur `dask/dask#12800` (29 morceaux, contexte GitHub réel), avec `--provider fake --fake-latency 0.4` :
 
 | Concurrence | Durée murale | Somme des durées | Accélération |
 |---|---|---|---|
-| 1 | 8,71 s | 8,71 s | ×1,00 |
-| 3 | 2,99 s | 8,67 s | ×2,90 |
-| 6 | 1,50 s | 8,71 s | ×5,79 |
+| 1 | 10,77 s | 10,77 s | ×1,00 |
+| 3 | 3,77 s | 10,95 s | ×2,91 |
+| 6 | 1,85 s | 10,71 s | ×5,80 |
 
-Avec un vrai LLM, les durées inégales et les limites de débit réduiront ce gain ; il sera mesuré au benchmark.
+La latence est simulée : avec un vrai LLM, les durées inégales et les limites de débit réduiront ce gain.
 
 ## Développement
 
@@ -155,7 +184,7 @@ uv run pytest -m network      # test sur une vraie PR dask (réseau)
 Les tests n'utilisent pas le réseau : GitHub est simulé avec `respx`, le LLM avec un faux client scriptable (`tests/fakes.py`).
 
 ```
-src/reviewer/  fetch.py  orchestrator.py  reviewer.py  judge.py  models.py  llm.py  report.py  cli.py  mcp_server.py  cache.py
+src/reviewer/  fetch.py  orchestrator.py  reviewer.py  rules.py  simulated.py  judge.py  models.py  llm.py  report.py  cli.py  mcp_server.py  cache.py
 prompts/       reviewer.md  judge.md
 tests/
 ```
