@@ -150,6 +150,8 @@ class ReviewStats(BaseModel):
     findings_raw: int = 0
     findings_final: int = 0
     findings_dropped: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 class Timings(BaseModel):

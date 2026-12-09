@@ -44,6 +44,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+allowed-confusables = ["×", "’"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

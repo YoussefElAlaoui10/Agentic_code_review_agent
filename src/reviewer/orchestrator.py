@@ -19,7 +19,15 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from reviewer.fetch import FetchedPullRequest, GitHubClient, GitHubError
+from reviewer.fetch import (
+    DEFAULT_IGNORE_GLOBS,
+    FetchedPullRequest,
+    GitHubClient,
+    GitHubError,
+    fetch_pull_request,
+)
+from reviewer.judge import Judge, JudgeConfig
+from reviewer.llm import LLMClient
 from reviewer.models import (
     ChangedFile,
     Chunk,
@@ -334,6 +342,8 @@ class Orchestrator:
                 chunks_failed=sum(1 for r in results if r.error is not None),
                 findings_raw=len(findings),
                 findings_final=len(findings),
+                input_tokens=sum(r.input_tokens for r in results),
+                output_tokens=sum(r.output_tokens for r in results),
             ),
             timings=Timings(
                 fetch_s=round(fetch_s, 3),
@@ -347,3 +357,62 @@ class Orchestrator:
             prompt_version=self.reviewer.prompt_version,
             chunk_reviews=results,
         )
+
+
+# --------------------------------------------------------------------------- chaîne complète
+
+
+async def apply_judge(
+    report: ReviewReport,
+    judge: Judge,
+    pr: FetchedPullRequest | None = None,
+) -> ReviewReport:
+    """Passe les constats bruts au juge et met à jour le rapport."""
+    result = await judge.judge(report.findings, pr.chunks if pr else (), pr.info if pr else None)
+    report.findings = result.findings
+    report.dropped = result.dropped
+    report.errors += result.warnings
+    report.stats.findings_final = len(result.findings)
+    report.stats.findings_dropped = len(result.dropped)
+    report.stats.input_tokens += result.input_tokens
+    report.stats.output_tokens += result.output_tokens
+    report.timings.judge_s = result.duration_s
+    if result.prompt_version and report.prompt_version:
+        report.prompt_version = f"reviewer:{report.prompt_version} juge:{result.prompt_version}"
+    return report
+
+
+async def review_pull_request(
+    pr_url: str,
+    llm: LLMClient,
+    *,
+    github: GitHubClient | None = None,
+    concurrency: int = 3,
+    min_confidence: float = 0.6,
+    judge_llm: bool = True,
+    ignore_globs: Sequence[str] = DEFAULT_IGNORE_GLOBS,
+    max_chunk_tokens: int = 3000,
+) -> ReviewReport:
+    """Chaîne complète : récupération → orchestrateur → reviewers → juge."""
+    t0 = time.perf_counter()
+    owns_github = github is None
+    gh = github or GitHubClient()
+    try:
+        pr = await fetch_pull_request(
+            gh, pr_url, ignore_globs=ignore_globs, max_chunk_tokens=max_chunk_tokens
+        )
+        fetch_s = time.perf_counter() - t0
+        orchestrator = Orchestrator(
+            Reviewer(llm), github=gh, config=OrchestratorConfig(concurrency=concurrency)
+        )
+        report = await orchestrator.review(pr, fetch_s=fetch_s)
+    finally:
+        if owns_github:
+            await gh.aclose()
+    judge = Judge(
+        llm,
+        JudgeConfig(min_confidence=min_confidence, use_llm=judge_llm, concurrency=concurrency),
+    )
+    report = await apply_judge(report, judge, pr)
+    report.timings.total_s = round(time.perf_counter() - t0, 3)
+    return report
