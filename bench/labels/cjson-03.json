@@ -1,0 +1,21 @@
+{
+  "id": "cjson-03",
+  "kind": "injected",
+  "target": "cjson",
+  "title": "Parcours des éléments d'un tableau",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "while ((current_child != NULL) && (index > 0))",
+      "replace": "while ((current_child != NULL) && (index > 1))"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "décalage d'un cran : get_array_item renvoie l'élément précédent pour index >= 1"
+    }
+  ]
+}

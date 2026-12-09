@@ -1,0 +1,21 @@
+{
+  "id": "littlejs-01",
+  "kind": "injected",
+  "target": "littlejs",
+  "title": "Simplifie mod",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "function mod(dividend, divisor=1) { return ((dividend % divisor) + divisor) % divisor; }",
+      "replace": "function mod(dividend, divisor=1) { return dividend % divisor; }"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "mod ne gère plus les dividendes négatifs : le résultat peut être négatif"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+\section{Contexte et objectifs}
+
+L'objectif est un assistant qui revoit une pull request GitHub et émet des constats structurés (catégories \texttt{bug}, \texttt{style}, \texttt{test}, \texttt{perf}), chacun avec une sévérité, une confiance et une justification qui cite le diff.
+
+Les deux points durs sont :
+\begin{itemize}
+  \item la \emph{boucle d'agent} : un reviewer qui peut demander à lire un fichier ou à chercher un symbole avant de conclure, avec des sorties validées par schéma ;
+  \item la \emph{parallélisation} : un reviewer par morceau de diff, lancés en parallèle sous un sémaphore, puis un juge qui fusionne et filtre avant publication.
+\end{itemize}
+
+À la demande du professeur, le projet comprend aussi un environnement de test : trois projets libres (licence MIT) de langages différents (C, JavaScript, Rust), dans lesquels on injecte des bugs connus pour mesurer ce que l'agent détecte.

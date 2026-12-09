@@ -1,0 +1,21 @@
+{
+  "id": "tiny2d-02",
+  "kind": "injected",
+  "target": "tiny2d",
+  "title": "Nettoyage de fin de frame",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/input.rs",
+      "find": "        self.released.clear();\n",
+      "replace": ""
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "end_frame ne vide plus « released » : key_released reste vrai indéfiniment"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "tiny2d-leurre",
+  "kind": "injected",
+  "target": "tiny2d",
+  "title": "Documente le champ dt",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/time.rs",
+      "find": "    pub dt: f32,",
+      "replace": "    /// Durée de la dernière frame, en secondes.\n    pub dt: f32,"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre : changement sain, aucun constat attendu (mesure les faux positifs)."
+}

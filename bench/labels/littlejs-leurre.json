@@ -1,0 +1,21 @@
+{
+  "id": "littlejs-leurre",
+  "kind": "injected",
+  "target": "littlejs",
+  "title": "Renomme une variable locale de formatTime",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineUtilities.js",
+      "find": "const signStr = t <= -1 ? '-' : '';",
+      "replace": "const sign = t <= -1 ? '-' : '';"
+    },
+    {
+      "file": "src/engineUtilities.js",
+      "find": "return signStr + (t/60|0)",
+      "replace": "return sign + (t/60|0)"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre : changement sain, aucun constat attendu (mesure les faux positifs)."
+}

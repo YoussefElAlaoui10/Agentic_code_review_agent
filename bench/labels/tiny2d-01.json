@@ -1,0 +1,21 @@
+{
+  "id": "tiny2d-01",
+  "kind": "injected",
+  "target": "tiny2d",
+  "title": "Lecture des touches pressées",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/input.rs",
+      "find": "self.pressed.contains(&key)",
+      "replace": "self.down.contains(&key)"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "key_pressed lit l'ensemble « down » : vrai à chaque frame tant que la touche est tenue"
+    }
+  ]
+}
