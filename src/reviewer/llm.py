@@ -98,7 +98,7 @@ class AnthropicClient:
         self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
     ) -> LLMResult:
         a = self._anthropic
-        from anthropic.types.beta import BetaMessageParam
+        from anthropic.types.beta import BetaMessageParam, BetaTextBlock
 
         payload = cast(
             "list[BetaMessageParam]",
@@ -127,7 +127,7 @@ class AnthropicClient:
             raise LLMRetryableError(f"connexion : {exc}") from exc
         if response.stop_reason == "refusal":
             raise LLMRefusalError("le modèle a décliné la requête")
-        text = "".join(b.text for b in response.content if b.type == "text")
+        text = "".join(b.text for b in response.content if isinstance(b, BetaTextBlock))
         return LLMResult(
             text=text,
             model=response.model,
