@@ -18,6 +18,7 @@ import posixpath
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from reviewer.fetch import (
     DEFAULT_IGNORE_GLOBS,
@@ -382,7 +383,7 @@ async def apply_judge(
     return report
 
 
-async def review_pull_request(
+async def run_review(
     pr_url: str,
     llm: LLMClient,
     *,
@@ -392,8 +393,11 @@ async def review_pull_request(
     judge_llm: bool = True,
     ignore_globs: Sequence[str] = DEFAULT_IGNORE_GLOBS,
     max_chunk_tokens: int = 3000,
-) -> ReviewReport:
-    """Chaîne complète : récupération → orchestrateur → reviewers → juge."""
+) -> tuple[ReviewReport, FetchedPullRequest]:
+    """Chaîne complète : récupération → orchestrateur → reviewers → juge.
+
+    Renvoie aussi la PR récupérée (patchs, SHA de tête) pour la publication.
+    """
     t0 = time.perf_counter()
     owns_github = github is None
     gh = github or GitHubClient()
@@ -415,4 +419,10 @@ async def review_pull_request(
     )
     report = await apply_judge(report, judge, pr)
     report.timings.total_s = round(time.perf_counter() - t0, 3)
+    return report, pr
+
+
+async def review_pull_request(pr_url: str, llm: LLMClient, **kwargs: Any) -> ReviewReport:
+    """Comme `run_review`, mais ne renvoie que le rapport."""
+    report, _ = await run_review(pr_url, llm, **kwargs)
     return report

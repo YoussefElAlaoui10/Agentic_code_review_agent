@@ -105,6 +105,16 @@ class AnthropicClient:
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
             )
+        except TypeError as exc:
+            # Levée par le SDK quand aucune méthode d'authentification n'est trouvée.
+            if "authentication" in str(exc):
+                raise LLMError(
+                    "Anthropic : aucun identifiant (lancer `ant auth login` "
+                    "ou définir ANTHROPIC_API_KEY)"
+                ) from exc
+            raise
+        except anthropic.AuthenticationError as exc:
+            raise LLMError("Anthropic : identifiants refusés (HTTP 401)") from exc
         except anthropic.RateLimitError as exc:
             retry_after = exc.response.headers.get("retry-after")
             raise LLMRateLimitError(

@@ -181,3 +181,58 @@ def print_card(report: ReviewReport, console: Console | None = None) -> None:
 
     if report.errors:
         console.print(f"\n[yellow]{len(report.errors)} avertissement(s)[/yellow] (voir review.md)")
+
+
+# --------------------------------------------------------------------------- publication
+
+
+def format_comment(f: Finding) -> str:
+    text = (
+        f"{SEVERITY_ICON[f.severity]} **{CATEGORY_LABEL[f.category]} — {f.title}** "
+        f"(sévérité {SEVERITY_LABEL[f.severity]}, confiance {f.confidence:.2f})\n\n"
+        f"{f.justification}"
+    )
+    if f.suggestion:
+        text += f"\n\n**Suggestion :** {f.suggestion}"
+    return text
+
+
+def build_review_payload(
+    report: ReviewReport, commentable: dict[str, set[int]]
+) -> tuple[str, list[dict[str, object]]]:
+    """Prépare le corps et les commentaires en ligne d'une review GitHub.
+
+    Un constat devient un commentaire en ligne si sa dernière ligne figure dans le
+    diff ; sinon il est listé dans le corps de la review.
+    """
+    comments: list[dict[str, object]] = []
+    general: list[Finding] = []
+    for f in report.findings:
+        lines = commentable.get(f.file, set())
+        if f.line_end is not None and f.line_end in lines:
+            comment: dict[str, object] = {
+                "path": f.file,
+                "line": f.line_end,
+                "side": "RIGHT",
+                "body": format_comment(f),
+            }
+            if f.line_start is not None and f.line_start < f.line_end and f.line_start in lines:
+                comment["start_line"] = f.line_start
+                comment["start_side"] = "RIGHT"
+            comments.append(comment)
+        else:
+            general.append(f)
+
+    s = report.stats
+    body = [
+        f"### Revue automatisée : {s.findings_final} constat(s) retenu(s)",
+        "",
+        f"_{s.findings_raw} proposés par les reviewers, {s.findings_dropped} écartés par le juge "
+        f"· modèle `{report.model or '?'}`._",
+    ]
+    if general:
+        body += ["", "Constats hors des lignes du diff :", ""]
+        body += [f"- `{location(f)}` — {format_comment(f)}" for f in general]
+    if not report.findings:
+        body += ["", "Aucun problème retenu. ✅"]
+    return "\n".join(body), comments

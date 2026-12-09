@@ -273,8 +273,44 @@ class GitHubClient:
             self._cache.set(key, {"text": text})
         return text
 
+    async def create_review(
+        self,
+        ref: PullRequestRef,
+        *,
+        commit_id: str,
+        body: str,
+        comments: list[dict[str, Any]],
+    ) -> str:
+        """Publie une review (événement COMMENT) et renvoie son URL.
+
+        Une seule tentative : une écriture ne doit jamais être dupliquée par un retry.
+        """
+        response = await self._http.post(
+            f"/repos/{ref.full_name}/pulls/{ref.number}/reviews",
+            json={"commit_id": commit_id, "body": body, "event": "COMMENT", "comments": comments},
+        )
+        if response.status_code >= 400:
+            raise GitHubError(
+                f"Publication de la review → HTTP {response.status_code} : {response.text[:300]}"
+            )
+        return str(response.json().get("html_url", ""))
+
 
 # --------------------------------------------------------------------------- filtrage
+
+
+def commentable_lines(patch: str) -> set[int]:
+    """Numéros de ligne (nouvelle version) commentables dans un patch : `+` et contexte."""
+    lines: set[int] = set()
+    new_line: int | None = None
+    for line in patch.splitlines():
+        match = HUNK_RE.match(line)
+        if match:
+            new_line = int(match[3])
+        elif new_line is not None and line[:1] in ("+", " "):
+            lines.add(new_line)
+            new_line += 1
+    return lines
 
 
 def is_ignored(filename: str, globs: Sequence[str]) -> str | None:
