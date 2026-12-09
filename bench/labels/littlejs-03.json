@@ -1,0 +1,21 @@
+{
+  "id": "littlejs-03",
+  "kind": "injected",
+  "target": "littlejs",
+  "title": "Simplifie percent",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "{ return (valueB-=valueA) ? clamp((value-valueA)/valueB) : 0; }",
+      "replace": "{ return (valueB-=valueA) ? (value-valueA)/valueB : 0; }"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le clamp est retiré : percent dépasse 0-1 alors que sa documentation promet une valeur bornée"
+    }
+  ]
+}

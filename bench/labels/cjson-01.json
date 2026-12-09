@@ -1,0 +1,21 @@
+{
+  "id": "cjson-01",
+  "kind": "injected",
+  "target": "cjson",
+  "title": "Comparaison stricte dans compare_double",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "return (fabs(a - b) <= maxVal * DBL_EPSILON);",
+      "replace": "return (fabs(a - b) < maxVal * DBL_EPSILON);"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "comparaison stricte : deux nombres égaux (notamment 0 et 0) ne sont plus jugés égaux"
+    }
+  ]
+}

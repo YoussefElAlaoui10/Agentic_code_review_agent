@@ -1,0 +1,21 @@
+{
+  "id": "littlejs-02",
+  "kind": "injected",
+  "target": "littlejs",
+  "title": "Affichage des secondes dans formatTime",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineUtilities.js",
+      "find": "(t%60<10?'0':'')",
+      "replace": "(t%60<=10?'0':'')"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "borne <= au lieu de < : 10 secondes s'affiche « 0:010 »"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "cjson-leurre",
+  "kind": "injected",
+  "target": "cjson",
+  "title": "Reformule un commentaire",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "    /* FIXME: Can overflow here. Cannot be fixed without breaking the API */",
+      "replace": "    /* FIXME: the size_t to int cast can overflow; fixing it would break the public API */"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre : changement sain, aucun constat attendu (mesure les faux positifs)."
+}

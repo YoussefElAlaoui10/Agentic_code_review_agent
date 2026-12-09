@@ -1,0 +1,21 @@
+{
+  "id": "cjson-02",
+  "kind": "injected",
+  "target": "cjson",
+  "title": "Simplifie cJSON_IsNumber",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "return (item->type & 0xFF) == cJSON_Number;",
+      "replace": "return item->type == cJSON_Number;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le masque 0xFF est retiré : un nombre portant un drapeau (ex. cJSON_IsReference) n'est plus reconnu"
+    }
+  ]
+}

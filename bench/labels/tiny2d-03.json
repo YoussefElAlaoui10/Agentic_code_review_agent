@@ -1,0 +1,21 @@
+{
+  "id": "tiny2d-03",
+  "kind": "injected",
+  "target": "tiny2d",
+  "title": "Horloge de secours",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/time.rs",
+      "find": ".as_secs_f64()",
+      "replace": ".as_millis() as f64"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "unité incohérente : tick_simple compte en millisecondes alors que dt est en secondes"
+    }
+  ]
+}

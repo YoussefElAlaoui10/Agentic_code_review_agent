@@ -15,3 +15,6 @@ environment/
 
 # Secrets
 .env
+
+# Copies de travail du benchmark
+bench/.work/
