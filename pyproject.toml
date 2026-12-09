@@ -1,0 +1,54 @@
+[project]
+name = "reviewer"
+version = "0.1.0"
+description = "Assistant agentique de revue de code : orchestrateur, reviewers parallèles et juge"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.80",
+    "httpx>=0.27",
+    "mcp>=1.2",
+    "pydantic>=2.7",
+    "rich>=13",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.40"]
+
+[project.scripts]
+review = "reviewer.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reviewer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["targets"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # accents et guillemets français dans les textes
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]

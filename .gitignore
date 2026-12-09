@@ -1,0 +1,17 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Caches disque (réponses GitHub et sorties LLM) et sorties de revue
+.cache/
+out/
+
+# Ancien environnement de test local (code tiers non versionné)
+environment/
+
+# Secrets
+.env
