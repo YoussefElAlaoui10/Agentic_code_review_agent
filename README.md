@@ -81,6 +81,18 @@ Aucun constat au-dessus du seuil.
 
 Une exécution avec Claude sur une vraie PR reste à faire : elle demande une clé d'API et coûte des tokens.
 
+## Serveur MCP
+
+```bash
+uv run review-mcp          # transport stdio
+```
+
+Il expose l'outil `review_pr(pr_url, min_confidence=0.6)`, qui renvoie le `ReviewReport` en sortie structurée. Il utilise `MCPServer` du SDK officiel `mcp` 2.x, le nouveau nom de FastMCP. Le fournisseur se choisit avec `LLM_PROVIDER`, le modèle avec `REVIEWER_MODEL` et la concurrence avec `REVIEWER_CONCURRENCY`. Exemple de configuration pour un client MCP :
+
+```json
+{"mcpServers": {"revue-de-code": {"command": "uv", "args": ["run", "--directory", "<chemin du dépôt>", "review-mcp"]}}}
+```
+
 ## Format de sortie
 
 `review.json` contient un `ReviewReport` : `pr_url`, `findings[]`, `dropped[]` (avec motif), `skipped_files[]`, `warnings[]`, `stats` (appels LLM, tokens) et `timings` (par étape et par tâche). Chaque constat :
