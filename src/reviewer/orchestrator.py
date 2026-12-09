@@ -411,6 +411,50 @@ async def apply_judge(
     return report
 
 
+async def review_prepared(
+    pr: FetchedPullRequest,
+    llm: LLMClient | None,
+    *,
+    reviewer: ChunkReviewer | None = None,
+    github: GitHubClient | None = None,
+    concurrency: int = 3,
+    min_confidence: float = 0.6,
+    judge_llm: bool = True,
+    max_context_chars: int = MAX_FULL_FILE_CHARS,
+    fetch_s: float = 0.0,
+) -> ReviewReport:
+    """Orchestrateur → relecteurs → juge sur une PR déjà récupérée (GitHub ou diff local).
+
+    Sans `github`, aucun contexte n'est joint (diff seul).
+    """
+    t0 = time.perf_counter()
+    chunk_reviewer = reviewer or Reviewer(_require(llm))
+    if getattr(chunk_reviewer, "wants_full_files", False):
+        max_context_chars = max(max_context_chars, FULL_FILE_LIMIT)
+    orchestrator = Orchestrator(
+        chunk_reviewer,
+        github=github,
+        config=OrchestratorConfig(
+            concurrency=concurrency,
+            attach_full_file=max_context_chars > 0,
+            attach_tests=max_context_chars > 0,
+            max_full_file_chars=max(max_context_chars, 1),
+        ),
+    )
+    report = await orchestrator.review(pr, fetch_s=fetch_s)
+    judge = Judge(
+        llm,
+        JudgeConfig(
+            min_confidence=min_confidence,
+            use_llm=judge_llm and llm is not None,
+            concurrency=concurrency,
+        ),
+    )
+    report = await apply_judge(report, judge, pr)
+    report.timings.total_s = round(fetch_s + time.perf_counter() - t0, 3)
+    return report
+
+
 async def run_review(
     pr_url: str,
     llm: LLMClient | None,
@@ -424,7 +468,7 @@ async def run_review(
     max_chunk_tokens: int = 3000,
     max_context_chars: int = MAX_FULL_FILE_CHARS,
 ) -> tuple[ReviewReport, FetchedPullRequest]:
-    """Chaîne complète : récupération → orchestrateur → reviewers → juge.
+    """Chaîne complète : récupération GitHub → orchestrateur → relecteurs → juge.
 
     Renvoie aussi la PR récupérée (patchs, SHA de tête) pour la publication.
     """
@@ -435,34 +479,20 @@ async def run_review(
         pr = await fetch_pull_request(
             gh, pr_url, ignore_globs=ignore_globs, max_chunk_tokens=max_chunk_tokens
         )
-        fetch_s = time.perf_counter() - t0
-        chunk_reviewer = reviewer or Reviewer(_require(llm))
-        if getattr(chunk_reviewer, "wants_full_files", False):
-            max_context_chars = max(max_context_chars, FULL_FILE_LIMIT)
-        orchestrator = Orchestrator(
-            chunk_reviewer,
+        report = await review_prepared(
+            pr,
+            llm,
+            reviewer=reviewer,
             github=gh,
-            config=OrchestratorConfig(
-                concurrency=concurrency,
-                attach_full_file=max_context_chars > 0,
-                attach_tests=max_context_chars > 0,
-                max_full_file_chars=max(max_context_chars, 1),
-            ),
+            concurrency=concurrency,
+            min_confidence=min_confidence,
+            judge_llm=judge_llm,
+            max_context_chars=max_context_chars,
+            fetch_s=time.perf_counter() - t0,
         )
-        report = await orchestrator.review(pr, fetch_s=fetch_s)
     finally:
         if owns_github:
             await gh.aclose()
-    judge = Judge(
-        llm,
-        JudgeConfig(
-            min_confidence=min_confidence,
-            use_llm=judge_llm and llm is not None,
-            concurrency=concurrency,
-        ),
-    )
-    report = await apply_judge(report, judge, pr)
-    report.timings.total_s = round(time.perf_counter() - t0, 3)
     return report, pr
 
 

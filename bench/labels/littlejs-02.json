@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-02",
+  "kind": "local",
+  "language": "javascript",
+  "title": "littlejs : modification de src/engineUtilities.js",
+  "source": "mutation littlejs-02 de bench/bugs/littlejs.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/littlejs/src/engineUtilities.js (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "src/engineUtilities.js",
+      "line_start": 117,
+      "line_end": 117,
+      "category": "bug",
+      "note": "borne <= au lieu de < : 10 secondes s'affiche « 0:010 »"
+    }
+  ],
+  "diff": "cases/littlejs-02.diff"
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "case_id": "dask-12797",
+    "concurrency": 1,
+    "chunks": 20,
+    "wall_s": 8.582,
+    "sum_s": 8.58,
+    "speedup": 0.9997669540899556
+  },
+  {
+    "case_id": "dask-12797",
+    "concurrency": 3,
+    "chunks": 20,
+    "wall_s": 3.058,
+    "sum_s": 8.567,
+    "speedup": 2.801504251144539
+  },
+  {
+    "case_id": "dask-12797",
+    "concurrency": 6,
+    "chunks": 20,
+    "wall_s": 1.63,
+    "sum_s": 8.563,
+    "speedup": 5.253374233128835
+  },
+  {
+    "case_id": "dask-12800",
+    "concurrency": 1,
+    "chunks": 29,
+    "wall_s": 10.897,
+    "sum_s": 10.895,
+    "speedup": 0.9998164632467651
+  },
+  {
+    "case_id": "dask-12800",
+    "concurrency": 3,
+    "chunks": 29,
+    "wall_s": 3.763,
+    "sum_s": 10.874,
+    "speedup": 2.889715652404996
+  },
+  {
+    "case_id": "dask-12800",
+    "concurrency": 6,
+    "chunks": 29,
+    "wall_s": 1.852,
+    "sum_s": 10.777,
+    "speedup": 5.819114470842332
+  }
+]

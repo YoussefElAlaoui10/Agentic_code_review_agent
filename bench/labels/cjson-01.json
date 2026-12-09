@@ -1,0 +1,17 @@
+{
+  "id": "cjson-01",
+  "kind": "local",
+  "language": "c",
+  "title": "cjson : modification de cJSON.c",
+  "source": "mutation cjson-01 de bench/bugs/cjson.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/cjson/cJSON.c (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "cJSON.c",
+      "line_start": 592,
+      "line_end": 592,
+      "category": "bug",
+      "note": "comparaison stricte : deux nombres égaux (notamment 0 et 0) ne sont plus jugés égaux"
+    }
+  ],
+  "diff": "cases/cjson-01.diff"
+}

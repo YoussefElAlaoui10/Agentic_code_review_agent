@@ -1,0 +1,12 @@
+diff --git a/cJSON.c b/cJSON.c
+--- a/cJSON.c
++++ b/cJSON.c
+@@ -1929,7 +1929,7 @@
+     }
+ 
+     current_child = array->child;
+-    while ((current_child != NULL) && (index > 0))
++    while ((current_child != NULL) && (index > 1))
+     {
+         index--;
+         current_child = current_child->next;

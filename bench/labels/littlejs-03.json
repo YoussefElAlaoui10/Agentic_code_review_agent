@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-03",
+  "kind": "local",
+  "language": "javascript",
+  "title": "littlejs : modification de src/engineMath.js",
+  "source": "mutation littlejs-03 de bench/bugs/littlejs.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/littlejs/src/engineMath.js (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "src/engineMath.js",
+      "line_start": 126,
+      "line_end": 126,
+      "category": "bug",
+      "note": "le clamp est retiré : percent dépasse 0-1 alors que la doc promet une valeur bornée"
+    }
+  ],
+  "diff": "cases/littlejs-03.diff"
+}

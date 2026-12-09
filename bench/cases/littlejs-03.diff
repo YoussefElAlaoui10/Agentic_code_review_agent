@@ -1,0 +1,12 @@
+diff --git a/src/engineMath.js b/src/engineMath.js
+--- a/src/engineMath.js
++++ b/src/engineMath.js
+@@ -123,7 +123,7 @@
+  *  @return {number}
+  *  @memberof Math */
+ function percent(value, valueA, valueB)
+-{ return (valueB-=valueA) ? clamp((value-valueA)/valueB) : 0; }
++{ return (valueB-=valueA) ? (value-valueA)/valueB : 0; }
+ 
+ /** Linearly interpolates between values passed in using percent, percent is clamped to 0-1
+  *  @param {number} valueA

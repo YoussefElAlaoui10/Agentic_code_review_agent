@@ -1,0 +1,123 @@
+{
+  "id": "demo-pr",
+  "kind": "local",
+  "language": "python",
+  "title": "Ingestion worker: concurrent fetching, cache eviction, CSV export",
+  "source": "samples/demo_pr.diff et bench/demo_pr.labels.json (origin/feat/environnement-test@dc7be5c)",
+  "protocol": "Two reviewers labelled independently, then reconciled. A defect is labelled only if a maintainer would plausibly request a change for it. Line = the line a review comment should attach to; matching tolerance is +/-3 lines.",
+  "labels": [
+    {
+      "file": "app/fetcher.py",
+      "line_start": 10,
+      "line_end": 10,
+      "category": "bug",
+      "note": "mutable default argument seen=[] is shared across all calls"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 14,
+      "line_end": 14,
+      "category": "perf",
+      "note": "time.sleep blocks the event loop inside a coroutine"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 15,
+      "line_end": 15,
+      "category": "perf",
+      "note": "blocking requests.get inside a coroutine serialises the fan-out"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 24,
+      "line_end": 24,
+      "category": "perf",
+      "note": "blocking requests.get inside fetch_one coroutine"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 26,
+      "line_end": 26,
+      "category": "bug",
+      "note": "bare except hides every error including KeyboardInterrupt"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 30,
+      "line_end": 30,
+      "category": "test",
+      "note": "parse_rule evaluates user input and has no test at all"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 32,
+      "line_end": 32,
+      "category": "bug",
+      "note": "eval on a user-supplied expression is arbitrary code execution"
+    },
+    {
+      "file": "app/fetcher.py",
+      "line_start": 36,
+      "line_end": 36,
+      "category": "bug",
+      "note": "SEMANTIC: summarise indexes payloads[0] and raises IndexError on an empty list"
+    },
+    {
+      "file": "app/cache.py",
+      "line_start": 14,
+      "line_end": 14,
+      "category": "bug",
+      "note": "lock acquired without try/finally; an exception in _evict_if_needed deadlocks every other thread"
+    },
+    {
+      "file": "app/cache.py",
+      "line_start": 20,
+      "line_end": 20,
+      "category": "style",
+      "note": "== None should be is None"
+    },
+    {
+      "file": "app/cache.py",
+      "line_start": 25,
+      "line_end": 25,
+      "category": "bug",
+      "note": "assert used for runtime invariant is removed under python -O"
+    },
+    {
+      "file": "app/cache.py",
+      "line_start": 27,
+      "line_end": 27,
+      "category": "bug",
+      "note": "SEMANTIC: sorted(self._store)[0] evicts the lexicographically smallest key, not the oldest entry, so the cache evicts the wrong item"
+    },
+    {
+      "file": "app/exporter.py",
+      "line_start": 7,
+      "line_end": 7,
+      "category": "test",
+      "note": "export_csv is new and untested"
+    },
+    {
+      "file": "app/exporter.py",
+      "line_start": 8,
+      "line_end": 8,
+      "category": "bug",
+      "note": "file opened without a context manager leaks the handle when write raises"
+    },
+    {
+      "file": "app/exporter.py",
+      "line_start": 12,
+      "line_end": 12,
+      "category": "style",
+      "note": "print in library code should be logging"
+    },
+    {
+      "file": "app/exporter.py",
+      "line_start": 16,
+      "line_end": 16,
+      "category": "bug",
+      "note": "string-built command with shell=True allows shell injection via destination"
+    }
+  ],
+  "diff": "cases/demo-pr.diff"
+}

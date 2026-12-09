@@ -1,0 +1,12 @@
+diff --git a/cJSON.c b/cJSON.c
+--- a/cJSON.c
++++ b/cJSON.c
+@@ -3026,7 +3026,7 @@
+         return false;
+     }
+ 
+-    return (item->type & 0xFF) == cJSON_Number;
++    return item->type == cJSON_Number;
+ }
+ 
+ CJSON_PUBLIC(cJSON_bool) cJSON_IsString(const cJSON * const item)

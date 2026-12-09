@@ -495,3 +495,71 @@ async def fetch_pull_request(
         for chunk in split_patch(f.filename, f.patch or "", max_tokens=max_chunk_tokens)
     ]
     return FetchedPullRequest(info=info, files=kept, skipped=skipped, chunks=chunks)
+
+
+# --------------------------------------------------------------------------- diff local
+
+
+_DIFF_HEADER = re.compile(r"^diff --git a/(.+?) b/(.+)$")
+
+
+def parse_unified_diff(text: str) -> list[ChangedFile]:
+    """Découpe la sortie de `git diff` en fichiers modifiés (même forme que l'API GitHub)."""
+    files: list[ChangedFile] = []
+    current: dict[str, Any] | None = None
+    patch_lines: list[str] = []
+
+    def flush() -> None:
+        if current is None:
+            return
+        patch = "\n".join(patch_lines)
+        current["patch"] = patch or None
+        current["additions"] = sum(1 for ln in patch_lines if ln.startswith("+"))
+        current["deletions"] = sum(1 for ln in patch_lines if ln.startswith("-"))
+        files.append(ChangedFile.model_validate(current))
+
+    for line in text.replace("\r\n", "\n").splitlines():
+        header = _DIFF_HEADER.match(line)
+        if header:
+            flush()
+            current = {"filename": header[2], "status": "modified"}
+            patch_lines = []
+        elif current is None:
+            continue
+        elif patch_lines or line.startswith("@@"):
+            patch_lines.append(line)
+        elif line.startswith("new file mode") or line == "--- /dev/null":
+            current["status"] = "added"
+        elif line.startswith("deleted file mode") or line == "+++ /dev/null":
+            current["status"] = "removed"
+        elif line.startswith("rename from "):
+            current["status"] = "renamed"
+            current["previous_filename"] = line.removeprefix("rename from ")
+    flush()
+    return files
+
+
+def local_pull_request(
+    diff: str,
+    *,
+    name: str,
+    title: str = "",
+    body: str = "",
+    ignore_globs: Sequence[str] = DEFAULT_IGNORE_GLOBS,
+    max_chunk_tokens: int = 3000,
+) -> FetchedPullRequest:
+    """PR « locale » construite à partir d'un diff (benchmark hors ligne, sans GitHub)."""
+    info = PullRequestInfo(
+        ref=PullRequestRef(owner="local", repo=name, number=0),
+        title=title,
+        body=body,
+        head_sha="local",
+        base_sha="local",
+    )
+    kept, skipped = filter_files(parse_unified_diff(diff), ignore_globs)
+    chunks = [
+        chunk
+        for f in kept
+        for chunk in split_patch(f.filename, f.patch or "", max_tokens=max_chunk_tokens)
+    ]
+    return FetchedPullRequest(info=info, files=kept, skipped=skipped, chunks=chunks)

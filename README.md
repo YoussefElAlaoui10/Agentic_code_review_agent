@@ -174,6 +174,20 @@ Sur `dask/dask#12800` (29 morceaux, contexte GitHub réel), avec `--provider fak
 
 La latence est simulée : avec un vrai LLM, les durées inégales et les limites de débit réduiront ce gain.
 
+## Benchmark
+
+15 PR étiquetées (9 bugs injectés en C/JS/Rust, une PR de démonstration étiquetée par deux relecteurs, 5 PR dask fusionnées comme pièges), appariement « même fichier, lignes à ± 3, même catégorie ». Résultats et limites détaillés dans [`bench/REPORT.md`](bench/REPORT.md).
+
+| Moteur | Précision | Rappel | F1 |
+|---|---|---|---|
+| `rules` (sans LLM) | 0,62 | 0,32 | 0,42 |
+| `fake` (plancher aléatoire) | 0,11 | 0,08 | 0,09 |
+
+```bash
+uv run python bench/build_cases.py   # construit bench/cases et bench/labels
+uv run python bench/run_bench.py     # moteurs rules et fake + séquentiel vs parallèle (1, 3, 6)
+```
+
 ## Développement
 
 ```bash
@@ -184,7 +198,8 @@ uv run pytest -m network      # test sur une vraie PR dask (réseau)
 Les tests n'utilisent pas le réseau : GitHub est simulé avec `respx`, le LLM avec un faux client scriptable (`tests/fakes.py`).
 
 ```
-src/reviewer/  fetch.py  orchestrator.py  reviewer.py  rules.py  simulated.py  judge.py  models.py  llm.py  report.py  cli.py  mcp_server.py  cache.py
+src/reviewer/  fetch.py  orchestrator.py  reviewer.py  rules.py  simulated.py  judge.py  models.py  llm.py  report.py  cli.py  mcp_server.py  cache.py  benchmark.py
+bench/         build_cases.py  run_bench.py  cases/  labels/  results/  REPORT.md
 prompts/       reviewer.md  judge.md
 tests/
 ```
@@ -203,4 +218,4 @@ tests/
 - [x] 4. Juge et Review Card
 - [x] 5. CLI et README
 - [x] 6. Serveur MCP
-- [ ] 7. Benchmark et `bench/REPORT.md`
+- [x] 7. Benchmark et [`bench/REPORT.md`](bench/REPORT.md)

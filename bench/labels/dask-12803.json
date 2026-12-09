@@ -1,0 +1,9 @@
+{
+  "id": "dask-12803",
+  "kind": "github",
+  "language": "python",
+  "pr_url": "https://github.com/dask/dask/pull/12803",
+  "title": "`has_keyword` to handle unresolved types in keyword detection",
+  "source": "PR de dask/dask fusionnée par son auteur (mainteneur), CI passée, sans revue humaine formelle : « aucun constat attendu » est une hypothèse",
+  "labels": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "dask-12819",
+  "kind": "github",
+  "language": "python",
+  "pr_url": "https://github.com/dask/dask/pull/12819",
+  "title": "Fix Bokeh 4 axis access in diagnostics plots",
+  "source": "PR de dask/dask fusionnée par son auteur (mainteneur), CI passée, sans revue humaine formelle : « aucun constat attendu » est une hypothèse",
+  "labels": []
+}
