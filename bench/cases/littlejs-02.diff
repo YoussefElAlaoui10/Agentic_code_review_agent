@@ -1,0 +1,12 @@
+diff --git a/src/engineUtilities.js b/src/engineUtilities.js
+--- a/src/engineUtilities.js
++++ b/src/engineUtilities.js
+@@ -114,7 +114,7 @@
+ {
+     const signStr = t <= -1 ? '-' : ''; // no sign when it shows 0:00
+     t = Math.trunc(abs(t)); // not |0, which wraps past 2^31 seconds
+-    return signStr + (t/60|0) + ':' + (t%60<10?'0':'') + t%60;
++    return signStr + (t/60|0) + ':' + (t%60<=10?'0':'') + t%60;
+ }
+ 
+ /** Fetches a JSON file from a URL and returns the parsed JSON object. Must be used with await!

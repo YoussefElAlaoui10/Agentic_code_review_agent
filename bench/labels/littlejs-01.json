@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-01",
+  "kind": "local",
+  "language": "javascript",
+  "title": "littlejs : modification de src/engineMath.js",
+  "source": "mutation littlejs-01 de bench/bugs/littlejs.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/littlejs/src/engineMath.js (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "src/engineMath.js",
+      "line_start": 109,
+      "line_end": 109,
+      "category": "bug",
+      "note": "mod ne gère plus les dividendes négatifs : le résultat peut être négatif"
+    }
+  ],
+  "diff": "cases/littlejs-01.diff"
+}

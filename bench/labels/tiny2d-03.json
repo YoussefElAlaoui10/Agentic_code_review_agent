@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-03",
+  "kind": "local",
+  "language": "rust",
+  "title": "tiny2d : modification de src/time.rs",
+  "source": "mutation tiny2d-03 de bench/bugs/tiny2d.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/tiny2d/src/time.rs (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "src/time.rs",
+      "line_start": 33,
+      "line_end": 33,
+      "category": "bug",
+      "note": "unité incohérente : tick_simple compte en millisecondes alors que dt est en secondes"
+    }
+  ],
+  "diff": "cases/tiny2d-03.diff"
+}

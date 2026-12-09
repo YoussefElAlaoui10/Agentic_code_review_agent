@@ -1,0 +1,11 @@
+diff --git a/src/input.rs b/src/input.rs
+--- a/src/input.rs
++++ b/src/input.rs
+@@ -24,7 +24,6 @@
+ 
+     pub fn end_frame(&mut self) {
+         self.pressed.clear();
+-        self.released.clear();
+     }
+ 
+     pub fn on_key_down(&mut self, key: mq::KeyCode) {

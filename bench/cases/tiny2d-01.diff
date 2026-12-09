@@ -1,0 +1,12 @@
+diff --git a/src/input.rs b/src/input.rs
+--- a/src/input.rs
++++ b/src/input.rs
+@@ -56,7 +56,7 @@
+         self.down.contains(&key)
+     }
+     pub fn key_pressed(&self, key: mq::KeyCode) -> bool {
+-        self.pressed.contains(&key)
++        self.down.contains(&key)
+     }
+     pub fn key_released(&self, key: mq::KeyCode) -> bool {
+         self.released.contains(&key)

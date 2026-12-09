@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-01",
+  "kind": "local",
+  "language": "rust",
+  "title": "tiny2d : modification de src/input.rs",
+  "source": "mutation tiny2d-01 de bench/bugs/tiny2d.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/tiny2d/src/input.rs (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "src/input.rs",
+      "line_start": 59,
+      "line_end": 59,
+      "category": "bug",
+      "note": "key_pressed lit l'ensemble « down » : vrai à chaque frame tant que la touche est tenue, plus seulement à l'appui"
+    }
+  ],
+  "diff": "cases/tiny2d-01.diff"
+}

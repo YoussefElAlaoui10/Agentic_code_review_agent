@@ -1,0 +1,12 @@
+diff --git a/src/engineMath.js b/src/engineMath.js
+--- a/src/engineMath.js
++++ b/src/engineMath.js
+@@ -106,7 +106,7 @@
+  *  @param {number} [divisor]
+  *  @return {number}
+  *  @memberof Math */
+-function mod(dividend, divisor=1) { return ((dividend % divisor) + divisor) % divisor; }
++function mod(dividend, divisor=1) { return dividend % divisor; }
+ 
+ /** Clamps the value between max and min
+  *  @param {number} value

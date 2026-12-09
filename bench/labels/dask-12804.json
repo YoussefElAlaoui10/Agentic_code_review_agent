@@ -1,0 +1,9 @@
+{
+  "id": "dask-12804",
+  "kind": "github",
+  "language": "python",
+  "pr_url": "https://github.com/dask/dask/pull/12804",
+  "title": "Further Python 3.15 support",
+  "source": "PR de dask/dask fusionnée par son auteur (mainteneur), CI passée, sans revue humaine formelle : « aucun constat attendu » est une hypothèse",
+  "labels": []
+}

@@ -1,0 +1,12 @@
+diff --git a/src/time.rs b/src/time.rs
+--- a/src/time.rs
++++ b/src/time.rs
+@@ -30,7 +30,7 @@
+         let t = SystemTime::now()
+             .duration_since(UNIX_EPOCH)
+             .unwrap()
+-            .as_secs_f64();
++            .as_millis() as f64;
+         self.dt = (t - self.last_time) as f32;
+         self.now = t;
+         self.last_time = t;

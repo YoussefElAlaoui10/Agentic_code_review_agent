@@ -1,0 +1,613 @@
+{
+  "engine": "fake",
+  "scores": {
+    "global": {
+      "tout": {
+        "tp": 2,
+        "fp": 16,
+        "fn": 23,
+        "precision": 0.1111111111111111,
+        "recall": 0.08,
+        "f1": 0.09302325581395349
+      }
+    },
+    "catégorie": {
+      "bug": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 17,
+        "precision": 0.2,
+        "recall": 0.05555555555555555,
+        "f1": 0.08695652173913045
+      },
+      "test": {
+        "tp": 1,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.25,
+        "recall": 0.5,
+        "f1": 0.3333333333333333
+      },
+      "perf": {
+        "tp": 0,
+        "fp": 5,
+        "fn": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "style": {
+        "tp": 0,
+        "fp": 4,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "langage": {
+      "c": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      },
+      "python": {
+        "tp": 1,
+        "fp": 15,
+        "fn": 15,
+        "precision": 0.0625,
+        "recall": 0.0625,
+        "f1": 0.0625
+      },
+      "javascript": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 3,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "rust": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "cjson-01",
+      "language": "c",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "cJSON.c",
+          "line_start": 592,
+          "line_end": 592,
+          "category": "bug",
+          "note": "comparaison stricte : deux nombres égaux (notamment 0 et 0) ne sont plus jugés égaux"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "cjson-02",
+      "language": "c",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "cJSON.c",
+          "line_start": 3029,
+          "line_end": 3029,
+          "category": "bug",
+          "note": "le masque 0xFF est retiré : un nombre portant un drapeau (ex. IsReference) n'est plus reconnu"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "cjson-03",
+      "language": "c",
+      "matches": [
+        {
+          "label": {
+            "file": "cJSON.c",
+            "line_start": 1932,
+            "line_end": 1932,
+            "category": "bug",
+            "note": "décalage d'un cran : get_array_item renvoie l'élément précédent pour index >= 1"
+          },
+          "finding": {
+            "file": "cJSON.c",
+            "line_start": 1932,
+            "line_end": 1932,
+            "severity": "medium",
+            "category": "bug",
+            "title": "[SIMULÉ] Cas limite possiblement non géré",
+            "justification": "Constat généré sans LLM pour la démonstration, sur `while ((current_child != NULL) && (index > 1))`. Il ne repose sur aucune analyse du code.",
+            "suggestion": null,
+            "confidence": 0.87
+          }
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [],
+      "duration_s": 0.002,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12797",
+      "language": "python",
+      "matches": [],
+      "false_positives": [
+        {
+          "file": "dask/dataframe/dask_expr/_groupby.py",
+          "line_start": 929,
+          "line_end": 929,
+          "severity": "high",
+          "category": "perf",
+          "title": "[SIMULÉ] Travail répété possiblement évitable",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `return False`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.83
+        },
+        {
+          "file": "dask/dataframe/dask_expr/_expr.py",
+          "line_start": 2140,
+          "line_end": 2140,
+          "severity": "high",
+          "category": "bug",
+          "title": "[SIMULÉ] Cas limite possiblement non géré",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `# anymore. Otherwise, a chain of Filters might block Project`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.71
+        },
+        {
+          "file": "dask/dataframe/dispatch.py",
+          "line_start": 121,
+          "line_end": 121,
+          "severity": "medium",
+          "category": "perf",
+          "title": "[SIMULÉ] Travail répété possiblement évitable",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `if (`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.69
+        },
+        {
+          "file": "dask/dataframe/utils.py",
+          "line_start": 210,
+          "line_end": 210,
+          "severity": "medium",
+          "category": "style",
+          "title": "[SIMULÉ] Lisibilité de la ligne modifiée",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `and isinstance(x.dtype, pd.CategoricalDtype)`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.66
+        },
+        {
+          "file": "dask/array/routines.py",
+          "line_start": 1424,
+          "line_end": 1424,
+          "severity": "low",
+          "category": "test",
+          "title": "[SIMULÉ] Changement de logique sans test dédié",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `\"The dimension of bins must be equal to the dimension of the`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.91
+        },
+        {
+          "file": "dask/dataframe/dask_expr/_merge.py",
+          "line_start": 219,
+          "line_end": 219,
+          "severity": "low",
+          "category": "style",
+          "title": "[SIMULÉ] Lisibilité de la ligne modifiée",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `return Repartition(self.right, new_partitions=self._npartiti`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.64
+        }
+      ],
+      "false_negatives": [],
+      "duration_s": 0.119,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12800",
+      "language": "python",
+      "matches": [],
+      "false_positives": [
+        {
+          "file": "dask/dataframe/tests/test_utils_dataframe.py",
+          "line_start": 397,
+          "line_end": 397,
+          "severity": "medium",
+          "category": "test",
+          "title": "[SIMULÉ] Changement de logique sans test dédié",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `except ValueError as e:`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.87
+        },
+        {
+          "file": "dask/array/utils.py",
+          "line_start": 97,
+          "line_end": 97,
+          "severity": "medium",
+          "category": "bug",
+          "title": "[SIMULÉ] Cas limite possiblement non géré",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `# Third-party array-likes such as tiledb raise implementatio`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.66
+        },
+        {
+          "file": "dask/tests/test_config.py",
+          "line_start": 234,
+          "line_end": 234,
+          "severity": "medium",
+          "category": "test",
+          "title": "[SIMULÉ] Changement de logique sans test dédié",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `):`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.63
+        },
+        {
+          "file": "dask/_task_spec.py",
+          "line_start": 785,
+          "line_end": 785,
+          "severity": "low",
+          "category": "perf",
+          "title": "[SIMULÉ] Travail répété possiblement évitable",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `except ImportError:`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.88
+        },
+        {
+          "file": "dask/rewrite.py",
+          "line_start": 408,
+          "line_end": 408,
+          "severity": "low",
+          "category": "bug",
+          "title": "[SIMULÉ] Cas limite possiblement non géré",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `except IndexError:`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.76
+        },
+        {
+          "file": "dask/dataframe/partitionquantiles.py",
+          "line_start": 322,
+          "line_end": 322,
+          "severity": "low",
+          "category": "bug",
+          "title": "[SIMULÉ] Cas limite possiblement non géré",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `except TypeError:`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.73
+        }
+      ],
+      "false_negatives": [],
+      "duration_s": 0.091,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12803",
+      "language": "python",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "duration_s": 0.007,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12804",
+      "language": "python",
+      "matches": [],
+      "false_positives": [
+        {
+          "file": "AGENTS.md",
+          "line_start": 307,
+          "line_end": 307,
+          "severity": "medium",
+          "category": "style",
+          "title": "[SIMULÉ] Lisibilité de la ligne modifiée",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `| `tests.yml` | Main test matrix (Python 3.10–3.15, multiple`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.81
+        },
+        {
+          "file": ".github/workflows/pre-commit.yml",
+          "line_start": 17,
+          "line_end": 17,
+          "severity": "low",
+          "category": "perf",
+          "title": "[SIMULÉ] Travail répété possiblement évitable",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `python-version: '3.15'`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.76
+        }
+      ],
+      "false_negatives": [],
+      "duration_s": 0.004,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12819",
+      "language": "python",
+      "matches": [],
+      "false_positives": [
+        {
+          "file": "dask/diagnostics/profile_visualize.py",
+          "line_start": 249,
+          "line_end": 249,
+          "severity": "medium",
+          "category": "perf",
+          "title": "[SIMULÉ] Travail répété possiblement évitable",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `p.yaxis.major_tick_line_color = None`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.93
+        }
+      ],
+      "false_negatives": [],
+      "duration_s": 0.006,
+      "errors": []
+    },
+    {
+      "case_id": "demo-pr",
+      "language": "python",
+      "matches": [
+        {
+          "label": {
+            "file": "app/exporter.py",
+            "line_start": 7,
+            "line_end": 7,
+            "category": "test",
+            "note": "export_csv is new and untested"
+          },
+          "finding": {
+            "file": "app/exporter.py",
+            "line_start": 9,
+            "line_end": 9,
+            "severity": "medium",
+            "category": "test",
+            "title": "[SIMULÉ] Changement de logique sans test dédié",
+            "justification": "Constat généré sans LLM pour la démonstration, sur `for row in rows:`. Il ne repose sur aucune analyse du code.",
+            "suggestion": null,
+            "confidence": 0.78
+          }
+        }
+      ],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "app/fetcher.py",
+          "line_start": 10,
+          "line_end": 10,
+          "category": "bug",
+          "note": "mutable default argument seen=[] is shared across all calls"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 14,
+          "line_end": 14,
+          "category": "perf",
+          "note": "time.sleep blocks the event loop inside a coroutine"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 15,
+          "line_end": 15,
+          "category": "perf",
+          "note": "blocking requests.get inside a coroutine serialises the fan-out"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 24,
+          "line_end": 24,
+          "category": "perf",
+          "note": "blocking requests.get inside fetch_one coroutine"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 26,
+          "line_end": 26,
+          "category": "bug",
+          "note": "bare except hides every error including KeyboardInterrupt"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 30,
+          "line_end": 30,
+          "category": "test",
+          "note": "parse_rule evaluates user input and has no test at all"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 32,
+          "line_end": 32,
+          "category": "bug",
+          "note": "eval on a user-supplied expression is arbitrary code execution"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 36,
+          "line_end": 36,
+          "category": "bug",
+          "note": "SEMANTIC: summarise indexes payloads[0] and raises IndexError on an empty list"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 14,
+          "line_end": 14,
+          "category": "bug",
+          "note": "lock acquired without try/finally; an exception in _evict_if_needed deadlocks every other thread"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 20,
+          "line_end": 20,
+          "category": "style",
+          "note": "== None should be is None"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 25,
+          "line_end": 25,
+          "category": "bug",
+          "note": "assert used for runtime invariant is removed under python -O"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 27,
+          "line_end": 27,
+          "category": "bug",
+          "note": "SEMANTIC: sorted(self._store)[0] evicts the lexicographically smallest key, not the oldest entry, so the cache evicts the wrong item"
+        },
+        {
+          "file": "app/exporter.py",
+          "line_start": 8,
+          "line_end": 8,
+          "category": "bug",
+          "note": "file opened without a context manager leaks the handle when write raises"
+        },
+        {
+          "file": "app/exporter.py",
+          "line_start": 12,
+          "line_end": 12,
+          "category": "style",
+          "note": "print in library code should be logging"
+        },
+        {
+          "file": "app/exporter.py",
+          "line_start": 16,
+          "line_end": 16,
+          "category": "bug",
+          "note": "string-built command with shell=True allows shell injection via destination"
+        }
+      ],
+      "duration_s": 0.002,
+      "errors": []
+    },
+    {
+      "case_id": "littlejs-01",
+      "language": "javascript",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 109,
+          "line_end": 109,
+          "category": "bug",
+          "note": "mod ne gère plus les dividendes négatifs : le résultat peut être négatif"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "littlejs-02",
+      "language": "javascript",
+      "matches": [],
+      "false_positives": [
+        {
+          "file": "src/engineUtilities.js",
+          "line_start": 117,
+          "line_end": 117,
+          "severity": "medium",
+          "category": "style",
+          "title": "[SIMULÉ] Lisibilité de la ligne modifiée",
+          "justification": "Constat généré sans LLM pour la démonstration, sur `return signStr + (t/60|0) + ':' + (t%60<=10?'0':'') + t%60;`. Il ne repose sur aucune analyse du code.",
+          "suggestion": null,
+          "confidence": 0.69
+        }
+      ],
+      "false_negatives": [
+        {
+          "file": "src/engineUtilities.js",
+          "line_start": 117,
+          "line_end": 117,
+          "category": "bug",
+          "note": "borne <= au lieu de < : 10 secondes s'affiche « 0:010 »"
+        }
+      ],
+      "duration_s": 0.002,
+      "errors": []
+    },
+    {
+      "case_id": "littlejs-03",
+      "language": "javascript",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 126,
+          "line_end": 126,
+          "category": "bug",
+          "note": "le clamp est retiré : percent dépasse 0-1 alors que la doc promet une valeur bornée"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "tiny2d-01",
+      "language": "rust",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/input.rs",
+          "line_start": 59,
+          "line_end": 59,
+          "category": "bug",
+          "note": "key_pressed lit l'ensemble « down » : vrai à chaque frame tant que la touche est tenue, plus seulement à l'appui"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "tiny2d-02",
+      "language": "rust",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/input.rs",
+          "line_start": 27,
+          "line_end": 27,
+          "category": "bug",
+          "note": "end_frame ne vide plus « released » : key_released reste vrai indéfiniment"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "tiny2d-03",
+      "language": "rust",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/time.rs",
+          "line_start": 33,
+          "line_end": 33,
+          "category": "bug",
+          "note": "unité incohérente : tick_simple compte en millisecondes alors que dt est en secondes"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    }
+  ]
+}

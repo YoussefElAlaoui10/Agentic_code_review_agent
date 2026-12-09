@@ -1,0 +1,17 @@
+{
+  "id": "cjson-03",
+  "kind": "local",
+  "language": "c",
+  "title": "cjson : modification de cJSON.c",
+  "source": "mutation cjson-03 de bench/bugs/cjson.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/cjson/cJSON.c (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "cJSON.c",
+      "line_start": 1932,
+      "line_end": 1932,
+      "category": "bug",
+      "note": "décalage d'un cran : get_array_item renvoie l'élément précédent pour index >= 1"
+    }
+  ],
+  "diff": "cases/cjson-03.diff"
+}

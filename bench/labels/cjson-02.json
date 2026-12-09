@@ -1,0 +1,17 @@
+{
+  "id": "cjson-02",
+  "kind": "local",
+  "language": "c",
+  "title": "cjson : modification de cJSON.c",
+  "source": "mutation cjson-02 de bench/bugs/cjson.json (origin/feat/environnement-test@dc7be5c) appliquée à targets/cjson/cJSON.c (origin/feat/cibles-entrainement@1586a92)",
+  "labels": [
+    {
+      "file": "cJSON.c",
+      "line_start": 3029,
+      "line_end": 3029,
+      "category": "bug",
+      "note": "le masque 0xFF est retiré : un nombre portant un drapeau (ex. IsReference) n'est plus reconnu"
+    }
+  ],
+  "diff": "cases/cjson-02.diff"
+}

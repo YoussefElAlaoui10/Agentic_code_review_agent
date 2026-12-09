@@ -1,0 +1,571 @@
+{
+  "engine": "rules",
+  "scores": {
+    "global": {
+      "tout": {
+        "tp": 8,
+        "fp": 5,
+        "fn": 17,
+        "precision": 0.6153846153846154,
+        "recall": 0.32,
+        "f1": 0.4210526315789474
+      }
+    },
+    "catégorie": {
+      "bug": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 14,
+        "precision": 1.0,
+        "recall": 0.2222222222222222,
+        "f1": 0.3636363636363636
+      },
+      "test": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "perf": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "style": {
+        "tp": 2,
+        "fp": 5,
+        "fn": 0,
+        "precision": 0.2857142857142857,
+        "recall": 1.0,
+        "f1": 0.4444444444444445
+      }
+    },
+    "langage": {
+      "c": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "python": {
+        "tp": 8,
+        "fp": 5,
+        "fn": 8,
+        "precision": 0.6153846153846154,
+        "recall": 0.5,
+        "f1": 0.5517241379310345
+      },
+      "javascript": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "rust": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "cjson-01",
+      "language": "c",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "cJSON.c",
+          "line_start": 592,
+          "line_end": 592,
+          "category": "bug",
+          "note": "comparaison stricte : deux nombres égaux (notamment 0 et 0) ne sont plus jugés égaux"
+        }
+      ],
+      "duration_s": 0.004,
+      "errors": []
+    },
+    {
+      "case_id": "cjson-02",
+      "language": "c",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "cJSON.c",
+          "line_start": 3029,
+          "line_end": 3029,
+          "category": "bug",
+          "note": "le masque 0xFF est retiré : un nombre portant un drapeau (ex. IsReference) n'est plus reconnu"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "cjson-03",
+      "language": "c",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "cJSON.c",
+          "line_start": 1932,
+          "line_end": 1932,
+          "category": "bug",
+          "note": "décalage d'un cran : get_array_item renvoie l'élément précédent pour index >= 1"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12797",
+      "language": "python",
+      "matches": [],
+      "false_positives": [
+        {
+          "file": "dask/array/fft.py",
+          "line_start": 153,
+          "line_end": 153,
+          "severity": "low",
+          "category": "style",
+          "title": "ruff B028 : No explicit `stacklevel` keyword argument found",
+          "justification": "ruff signale B028 sur la ligne ajoutée `warnings.warn(` : No explicit `stacklevel` keyword argument found.",
+          "suggestion": null,
+          "confidence": 0.65
+        },
+        {
+          "file": "dask/dataframe/dask_expr/_collection.py",
+          "line_start": 4250,
+          "line_end": 4250,
+          "severity": "low",
+          "category": "style",
+          "title": "ruff B028 : No explicit `stacklevel` keyword argument found",
+          "justification": "ruff signale B028 sur la ligne ajoutée `warnings.warn(meta_warning(meta, method=\"map\"))` : No explicit `stacklevel` keyword argument found.",
+          "suggestion": null,
+          "confidence": 0.65
+        },
+        {
+          "file": "dask/dataframe/dask_expr/_collection.py",
+          "line_start": 4809,
+          "line_end": 4809,
+          "severity": "low",
+          "category": "style",
+          "title": "ruff B028 : No explicit `stacklevel` keyword argument found",
+          "justification": "ruff signale B028 sur la ligne ajoutée `warnings.warn(meta_warning(meta, method=\"map\"))` : No explicit `stacklevel` keyword argument found.",
+          "suggestion": null,
+          "confidence": 0.65
+        }
+      ],
+      "false_negatives": [],
+      "duration_s": 23.242,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12800",
+      "language": "python",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "duration_s": 34.236,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12803",
+      "language": "python",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "duration_s": 1.964,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12804",
+      "language": "python",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "duration_s": 0.053,
+      "errors": []
+    },
+    {
+      "case_id": "dask-12819",
+      "language": "python",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [],
+      "duration_s": 2.877,
+      "errors": []
+    },
+    {
+      "case_id": "demo-pr",
+      "language": "python",
+      "matches": [
+        {
+          "label": {
+            "file": "app/fetcher.py",
+            "line_start": 10,
+            "line_end": 10,
+            "category": "bug",
+            "note": "mutable default argument seen=[] is shared across all calls"
+          },
+          "finding": {
+            "file": "app/fetcher.py",
+            "line_start": 10,
+            "line_end": 10,
+            "severity": "medium",
+            "category": "bug",
+            "title": "ruff B006 : Do not use mutable data structures for argument defaults",
+            "justification": "ruff signale B006 sur la ligne ajoutée `async def fetch_feeds(urls, seen=[]):` : Do not use mutable data structures for argument defaults.",
+            "suggestion": null,
+            "confidence": 0.75
+          }
+        },
+        {
+          "label": {
+            "file": "app/fetcher.py",
+            "line_start": 26,
+            "line_end": 26,
+            "category": "bug",
+            "note": "bare except hides every error including KeyboardInterrupt"
+          },
+          "finding": {
+            "file": "app/fetcher.py",
+            "line_start": 26,
+            "line_end": 26,
+            "severity": "medium",
+            "category": "bug",
+            "title": "`except:` nu attrape toutes les exceptions",
+            "justification": "`except:` attrape aussi `KeyboardInterrupt` et `SystemExit`, et masque les vraies erreurs.",
+            "suggestion": "Attraper les exceptions précises attendues (`except ValueError:`…).",
+            "confidence": 0.75
+          }
+        },
+        {
+          "label": {
+            "file": "app/fetcher.py",
+            "line_start": 30,
+            "line_end": 30,
+            "category": "test",
+            "note": "parse_rule evaluates user input and has no test at all"
+          },
+          "finding": {
+            "file": "app/fetcher.py",
+            "line_start": null,
+            "line_end": null,
+            "severity": "medium",
+            "category": "test",
+            "title": "Nouvelle logique sans test associé dans la PR",
+            "justification": "Le diff ajoute de la logique (nouvelle définition ou nouvelles branches, pas une simple réécriture) et la PR ne modifie aucun test lié à ce fichier.",
+            "suggestion": "Ajouter un test qui couvre le nouveau comportement.",
+            "confidence": 0.6
+          }
+        },
+        {
+          "label": {
+            "file": "app/fetcher.py",
+            "line_start": 32,
+            "line_end": 32,
+            "category": "bug",
+            "note": "eval on a user-supplied expression is arbitrary code execution"
+          },
+          "finding": {
+            "file": "app/fetcher.py",
+            "line_start": 32,
+            "line_end": 32,
+            "severity": "high",
+            "category": "bug",
+            "title": "Exécution dynamique de code (`eval`/`exec`)",
+            "justification": "`return eval(expression, {\"row\": row})` exécute du code construit à l'exécution : faille si l'entrée n'est pas maîtrisée.",
+            "suggestion": "Utiliser `ast.literal_eval` ou une logique explicite.",
+            "confidence": 0.7
+          }
+        },
+        {
+          "label": {
+            "file": "app/cache.py",
+            "line_start": 20,
+            "line_end": 20,
+            "category": "style",
+            "note": "== None should be is None"
+          },
+          "finding": {
+            "file": "app/cache.py",
+            "line_start": 20,
+            "line_end": 20,
+            "severity": "low",
+            "category": "style",
+            "title": "Comparaison à `None` avec `==`/`!=`",
+            "justification": "`if self._store.get(key) == None:` : la convention Python (PEP 8) est `is None` / `is not None`.",
+            "suggestion": "Écrire `is None` ou `is not None`.",
+            "confidence": 0.75
+          }
+        },
+        {
+          "label": {
+            "file": "app/exporter.py",
+            "line_start": 7,
+            "line_end": 7,
+            "category": "test",
+            "note": "export_csv is new and untested"
+          },
+          "finding": {
+            "file": "app/exporter.py",
+            "line_start": null,
+            "line_end": null,
+            "severity": "medium",
+            "category": "test",
+            "title": "Nouvelle logique sans test associé dans la PR",
+            "justification": "Le diff ajoute de la logique (nouvelle définition ou nouvelles branches, pas une simple réécriture) et la PR ne modifie aucun test lié à ce fichier.",
+            "suggestion": "Ajouter un test qui couvre le nouveau comportement.",
+            "confidence": 0.6
+          }
+        },
+        {
+          "label": {
+            "file": "app/exporter.py",
+            "line_start": 12,
+            "line_end": 12,
+            "category": "style",
+            "note": "print in library code should be logging"
+          },
+          "finding": {
+            "file": "app/exporter.py",
+            "line_start": 12,
+            "line_end": 12,
+            "severity": "low",
+            "category": "style",
+            "title": "`print` probablement laissé pour le débogage",
+            "justification": "`print(\"exported\", len(rows), \"rows\")` écrit sur la sortie standard depuis du code de bibliothèque.",
+            "suggestion": "Utiliser `logging` ou supprimer l'appel.",
+            "confidence": 0.6
+          }
+        },
+        {
+          "label": {
+            "file": "app/exporter.py",
+            "line_start": 16,
+            "line_end": 16,
+            "category": "bug",
+            "note": "string-built command with shell=True allows shell injection via destination"
+          },
+          "finding": {
+            "file": "app/exporter.py",
+            "line_start": 16,
+            "line_end": 16,
+            "severity": "medium",
+            "category": "bug",
+            "title": "`shell=True` : risque d'injection de commande",
+            "justification": "`subprocess.run(command, shell=True)` passe la commande à un shell ; une valeur non maîtrisée peut injecter des commandes.",
+            "suggestion": "Passer une liste d'arguments sans `shell=True`.",
+            "confidence": 0.7
+          }
+        }
+      ],
+      "false_positives": [
+        {
+          "file": "app/fetcher.py",
+          "line_start": 3,
+          "line_end": 3,
+          "severity": "low",
+          "category": "style",
+          "title": "ruff F401 : `asyncio` imported but unused",
+          "justification": "ruff signale F401 sur la ligne ajoutée `import asyncio` : `asyncio` imported but unused.",
+          "suggestion": null,
+          "confidence": 0.75
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 31,
+          "line_end": 31,
+          "severity": "low",
+          "category": "style",
+          "title": "Marqueur TODO/FIXME ajouté",
+          "justification": "`# TODO: batch this once the backend supports it` : la PR introduit un travail laissé inachevé.",
+          "suggestion": "Terminer, ou ouvrir un ticket et y faire référence.",
+          "confidence": 0.6
+        }
+      ],
+      "false_negatives": [
+        {
+          "file": "app/fetcher.py",
+          "line_start": 14,
+          "line_end": 14,
+          "category": "perf",
+          "note": "time.sleep blocks the event loop inside a coroutine"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 15,
+          "line_end": 15,
+          "category": "perf",
+          "note": "blocking requests.get inside a coroutine serialises the fan-out"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 24,
+          "line_end": 24,
+          "category": "perf",
+          "note": "blocking requests.get inside fetch_one coroutine"
+        },
+        {
+          "file": "app/fetcher.py",
+          "line_start": 36,
+          "line_end": 36,
+          "category": "bug",
+          "note": "SEMANTIC: summarise indexes payloads[0] and raises IndexError on an empty list"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 14,
+          "line_end": 14,
+          "category": "bug",
+          "note": "lock acquired without try/finally; an exception in _evict_if_needed deadlocks every other thread"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 25,
+          "line_end": 25,
+          "category": "bug",
+          "note": "assert used for runtime invariant is removed under python -O"
+        },
+        {
+          "file": "app/cache.py",
+          "line_start": 27,
+          "line_end": 27,
+          "category": "bug",
+          "note": "SEMANTIC: sorted(self._store)[0] evicts the lexicographically smallest key, not the oldest entry, so the cache evicts the wrong item"
+        },
+        {
+          "file": "app/exporter.py",
+          "line_start": 8,
+          "line_end": 8,
+          "category": "bug",
+          "note": "file opened without a context manager leaks the handle when write raises"
+        }
+      ],
+      "duration_s": 1.413,
+      "errors": [
+        "app/cache.py#1/1 : ruff non lancé : fichier complet indisponible (extrait seulement)",
+        "app/exporter.py#1/1 : ruff non lancé : fichier complet indisponible (extrait seulement)",
+        "tests/test_cache.py#1/1 : ruff non lancé : fichier complet indisponible (extrait seulement)"
+      ]
+    },
+    {
+      "case_id": "littlejs-01",
+      "language": "javascript",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 109,
+          "line_end": 109,
+          "category": "bug",
+          "note": "mod ne gère plus les dividendes négatifs : le résultat peut être négatif"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "littlejs-02",
+      "language": "javascript",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/engineUtilities.js",
+          "line_start": 117,
+          "line_end": 117,
+          "category": "bug",
+          "note": "borne <= au lieu de < : 10 secondes s'affiche « 0:010 »"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "littlejs-03",
+      "language": "javascript",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 126,
+          "line_end": 126,
+          "category": "bug",
+          "note": "le clamp est retiré : percent dépasse 0-1 alors que la doc promet une valeur bornée"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "tiny2d-01",
+      "language": "rust",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/input.rs",
+          "line_start": 59,
+          "line_end": 59,
+          "category": "bug",
+          "note": "key_pressed lit l'ensemble « down » : vrai à chaque frame tant que la touche est tenue, plus seulement à l'appui"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "tiny2d-02",
+      "language": "rust",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/input.rs",
+          "line_start": 27,
+          "line_end": 27,
+          "category": "bug",
+          "note": "end_frame ne vide plus « released » : key_released reste vrai indéfiniment"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    },
+    {
+      "case_id": "tiny2d-03",
+      "language": "rust",
+      "matches": [],
+      "false_positives": [],
+      "false_negatives": [
+        {
+          "file": "src/time.rs",
+          "line_start": 33,
+          "line_end": 33,
+          "category": "bug",
+          "note": "unité incohérente : tick_simple compte en millisecondes alors que dt est en secondes"
+        }
+      ],
+      "duration_s": 0.001,
+      "errors": []
+    }
+  ]
+}
