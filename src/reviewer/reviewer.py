@@ -19,8 +19,15 @@ from typing import Any
 from pydantic import ValidationError
 
 from .fetch import RepoSource
-from .llm import LLMClient, LLMContextError, LLMMessage, Sleep, call_with_retries
-from .models import Finding, PRInfo, ReviewTask, ToolCall
+from .llm import (
+    LLMClient,
+    LLMContextError,
+    LLMMessage,
+    Sleep,
+    call_with_retries,
+    response_schema,
+)
+from .models import REVIEWER_OUTPUT_SCHEMA, Finding, PRInfo, ReviewTask, ToolCall
 
 log = logging.getLogger(__name__)
 
@@ -209,7 +216,8 @@ async def review_task(
     reduced = False
     while True:
         try:
-            result = await call_with_retries(llm, system, messages, **kwargs)
+            with response_schema(REVIEWER_OUTPUT_SCHEMA):
+                result = await call_with_retries(llm, system, messages, **kwargs)
         except LLMContextError:
             # Fenêtre trop petite (modèle local) : un seul repli, avec le diff seul.
             if reduced or len(messages) > 1:

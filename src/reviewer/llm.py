@@ -14,10 +14,12 @@ l'environnement et ne sont jamais journalisées.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, TypedDict, cast
 
@@ -29,6 +31,22 @@ log = logging.getLogger(__name__)
 DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 DEFAULT_OPENAI_MODEL = "gpt-4.1"
 DEFAULT_OLLAMA_MODEL = "qwen3.5:9b"
+
+
+# Schéma JSON attendu pour la réponse en cours (reviewer ou juge). Les clients qui savent
+# contraindre leur sortie sur un schéma (Ollama) s'en servent ; les autres l'ignorent.
+# Une variable de contexte évite d'élargir l'interface LLMClient : chaque tâche asyncio
+# a sa propre valeur.
+RESPONSE_SCHEMA: ContextVar[dict[str, Any] | None] = ContextVar("response_schema", default=None)
+
+
+@contextlib.contextmanager
+def response_schema(schema: dict[str, Any]) -> Iterator[None]:
+    token = RESPONSE_SCHEMA.set(schema)
+    try:
+        yield
+    finally:
+        RESPONSE_SCHEMA.reset(token)
 
 
 class LLMMessage(TypedDict):
@@ -250,6 +268,7 @@ class OllamaClient:
         # La réflexion change les réponses : elle fait partie de la clé de cache.
         self.cache_tag = f"ollama:{model}:think={self.think}:ctx={self.num_ctx}"
         self._repeat_failures: dict[str, int] = {}
+        self.uses_schema = True  # la sortie suit RESPONSE_SCHEMA : il entre dans la clé de cache
 
     async def complete(
         self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
@@ -267,7 +286,8 @@ class OllamaClient:
         payload = {
             "model": self.model,
             "stream": False,
-            "format": "json",
+            # Schéma exact si l'appelant en fournit un, sinon simple JSON valide.
+            "format": RESPONSE_SCHEMA.get() or "json",
             "think": self.think,
             "keep_alive": "15m",
             "messages": [
@@ -319,6 +339,9 @@ class CachedLLM:
         self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
     ) -> LLMResult:
         tag = getattr(self.inner, "cache_tag", self.model)
+        schema = RESPONSE_SCHEMA.get()
+        if schema is not None and getattr(self.inner, "uses_schema", False):
+            tag += ":schema=" + cache_key(json.dumps(schema, sort_keys=True))[:12]
         key = cache_key(tag, system, json.dumps(list(messages), ensure_ascii=False))
         hit = self.cache.get(key)
         if hit is not None:

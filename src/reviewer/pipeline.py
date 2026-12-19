@@ -43,6 +43,7 @@ async def review(
         patches,
         judge_client,
         min_confidence=min_confidence,
+        timeout=max(timeout, 240.0),
     )
     total = time.perf_counter() - t0
 

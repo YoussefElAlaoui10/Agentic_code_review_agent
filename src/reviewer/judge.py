@@ -21,8 +21,14 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from .diff import changed_lines
-from .llm import LLMClient, LLMError, LLMMessage, call_with_retries
-from .models import SEVERITY_RANK, DroppedFinding, Finding, sort_findings
+from .llm import LLMClient, LLMError, LLMMessage, call_with_retries, response_schema
+from .models import (
+    JUDGE_OUTPUT_SCHEMA,
+    SEVERITY_RANK,
+    DroppedFinding,
+    Finding,
+    sort_findings,
+)
 from .reviewer import REPAIR_MESSAGE, annotate_patch, clip, extract_json, fence, load_prompt
 
 log = logging.getLogger(__name__)
@@ -152,7 +158,8 @@ async def rescore(
     verdicts: dict[int, Verdict] | None = None
     for attempt in range(2):
         try:
-            res = await call_with_retries(llm, system, messages, timeout=timeout)
+            with response_schema(JUDGE_OUTPUT_SCHEMA):
+                res = await call_with_retries(llm, system, messages, timeout=timeout)
         except LLMError as exc:
             result.warnings.append(f"juge LLM indisponible ({exc}) : confiances d'origine gardées")
             return findings
@@ -203,13 +210,14 @@ async def judge(
     llm: LLMClient | None,
     *,
     min_confidence: float = 0.6,
+    timeout: float = 240.0,
 ) -> JudgeResult:
     """Chaîne complète du juge. Sans ``llm``, seuls la fusion et le filtre s'appliquent."""
     result = JudgeResult()
     unique, dups = dedupe(findings)
     result.dropped.extend(dups)
     if llm is not None and unique:
-        unique = await rescore(unique, patches, llm, result)
+        unique = await rescore(unique, patches, llm, result, timeout=timeout)
     for f in unique:
         if f.confidence < min_confidence:
             result.dropped.append(

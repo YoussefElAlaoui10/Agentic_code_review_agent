@@ -174,3 +174,73 @@ def sort_findings(findings: list[Finding]) -> list[Finding]:
 
 
 ReviewerOutput.model_rebuild()
+
+
+# Schémas JSON de sortie, écrits à la main (sans $ref) pour que les petits modèles locaux
+# puissent être contraints dessus par Ollama.
+_SEVERITIES = ["high", "medium", "low"]
+_CATEGORIES = ["bug", "style", "test", "perf"]
+REVIEWER_OUTPUT_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {
+        "tool_calls": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "enum": ["read_file", "search_repo"]},
+                    "path": {"type": ["string", "null"]},
+                    "query": {"type": ["string", "null"]},
+                },
+                "required": ["name"],
+            },
+        },
+        "findings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "file": {"type": "string"},
+                    "line_start": {"type": "integer"},
+                    "line_end": {"type": ["integer", "null"]},
+                    "severity": {"type": "string", "enum": _SEVERITIES},
+                    "category": {"type": "string", "enum": _CATEGORIES},
+                    "title": {"type": "string"},
+                    "justification": {"type": "string"},
+                    "suggestion": {"type": ["string", "null"]},
+                    "confidence": {"type": "number"},
+                },
+                "required": [
+                    "file",
+                    "line_start",
+                    "severity",
+                    "category",
+                    "title",
+                    "justification",
+                    "confidence",
+                ],
+            },
+        },
+    },
+    "required": ["tool_calls", "findings"],
+}
+JUDGE_OUTPUT_SCHEMA: dict[str, object] = {
+    "type": "object",
+    "properties": {
+        "verdicts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "keep": {"type": "boolean"},
+                    "confidence": {"type": "number"},
+                    "severity": {"type": "string", "enum": _SEVERITIES},
+                    "reason": {"type": "string"},
+                },
+                "required": ["id", "keep", "confidence", "severity", "reason"],
+            },
+        }
+    },
+    "required": ["verdicts"],
+}

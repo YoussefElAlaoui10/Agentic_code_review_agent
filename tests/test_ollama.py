@@ -117,3 +117,22 @@ async def test_boucle_de_repetition_puis_reessai_moins_deterministe() -> None:
     assert isinstance(first, dict) and isinstance(second, dict)
     assert first["temperature"] == 0 and "repeat_penalty" not in first
     assert second["temperature"] > 0 and second["repeat_penalty"] > 1
+
+
+async def test_schema_de_reponse_transmis_a_ollama() -> None:
+    from reviewer.llm import response_schema
+    from reviewer.models import REVIEWER_OUTPUT_SCHEMA
+
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"message": {"content": "{}"}})
+
+    llm = client_with(httpx.MockTransport(handler))
+    msgs: list[LLMMessage] = [{"role": "user", "content": "x"}]
+    await llm.complete("s", msgs)
+    with response_schema(REVIEWER_OUTPUT_SCHEMA):
+        await llm.complete("s", msgs)
+    assert bodies[0]["format"] == "json"
+    assert bodies[1]["format"] == REVIEWER_OUTPUT_SCHEMA
