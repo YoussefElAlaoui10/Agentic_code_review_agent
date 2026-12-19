@@ -1,6 +1,6 @@
 # Rapport de benchmark
 
-> **État : banc validé, mesure de qualité avec un vrai LLM pas encore faite.** Aucune clé d'API n'était disponible. Le seul run de qualité utilise le fournisseur `mock`, qui applique des règles heuristiques à base de motifs à la place d'un LLM. Ses chiffres valident la mécanique du banc (construction des cas, appariement, métriques) ; ils **ne mesurent pas** la qualité d'une revue par Claude.
+> **État au 2026-12-19 : premiers runs réels, avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
 
 ## Jeu de données
 
@@ -10,6 +10,30 @@
   - Rust (tiny2d) : `key_pressed` qui lit le mauvais ensemble, `released` jamais vidé, unité de temps incohérente.
   - Leurres : un commentaire reformulé (avec un `FIXME`), une variable locale renommée, une ligne de documentation ajoutée.
 - Tous les bugs sont **sémantiques** : aucun motif lexical ne les trahit. C'est voulu, pour qu'un outil purement syntaxique ne puisse pas les trouver.
+
+## Résultats en local (2026-12-19)
+
+Reviewers `qwen3.5:9b` (dense, 6,6 Go, 100 % GPU). Juge : le même modèle, ou `qwen3.5:35b-a3b` (MoE de 35 milliards de paramètres dont environ 3 milliards actifs par token, 22 Go, réparti 64 % GPU / 36 % CPU). Température 0, sortie JSON contrainte.
+
+| Prompts | Juge | Reviewers seuls (TP/FP/FN) | Avec juge (TP/FP/FN) | Précision | Rappel | F1 (avec juge) |
+|---|---|---|---|---|---|---|
+| v1 (2026-12-09) | qwen3.5:9b | 8 / 1 / 1 | 6 / 1 / 3 | 0,86 | 0,67 | 0,75 |
+| v1 (2026-12-09) | qwen3.5:35b-a3b | 8 / 1 / 1 | 8 / 1 / 1 | 0,89 | 0,89 | 0,89 |
+| v2 (2026-12-19) | qwen3.5:9b | 8 / 0 / 1 | 8 / 0 / 1 | 1,00 | 0,89 | 0,94 |
+| v2 (2026-12-19) | qwen3.5:35b-a3b | 8 / 0 / 1 | 7 / 0 / 2 | 1,00 | 0,78 | 0,88 |
+
+Sources : [`results/2026-12-19-ollama-qwen3.5-9b.md`](results/2026-12-19-ollama-qwen3.5-9b.md), [`results/2026-12-19-ollama-qwen3.5-9b-juge-qwen3.5-35b-a3b.md`](results/2026-12-19-ollama-qwen3.5-9b-juge-qwen3.5-35b-a3b.md) et le dossier [`results/prompts-2026-12-19/`](results/prompts-2026-12-19/).
+
+Observations :
+- **Les reviewers 9B trouvent 8 bugs sur 9**, au bon endroit, avec une justification correcte. Le seul manqué est `cjson-02` (masque de type retiré), pour lequel le modèle ne signale rien.
+- **Le juge 9B est le maillon faible** : avec les prompts v1, il écarte 2 vrais bugs avec des raisons incohérentes (sa raison confirme le bug, mais il met `keep: false`).
+- **Le juge MoE 35B-A3B** garde ces 2 bugs avec les prompts v1. Avec les prompts v2, il commet lui aussi une fois l'incohérence `keep: false` alors que sa raison confirme le bug (`littlejs-02`).
+- **Prompts v2** : on a ajouté la règle « un constat décrit toujours un défaut, jamais un compliment ni une simple description ». Le seul faux positif de la v1 disparaît : un constat `style` qui félicitait le commentaire reformulé du leurre cJSON.
+- **Temps** : de 1 à 21 s par cas avec le 9B seul. Avec le juge MoE, environ 50 s par cas, car Ollama alterne les deux modèles en mémoire.
+
+**Prudence sur ces chiffres.**
+- Les prompts v2 ont été écrits **après** avoir vu les erreurs de la v1 sur ces mêmes 12 cas. Le gain de la v2 est donc probablement surestimé : il faut le confirmer sur des cas nouveaux, jamais vus.
+- Avec 9 bugs, un écart d'un seul bug fait varier le rappel de 11 points : les différences entre configurations ne sont pas significatives.
 
 ## Résultats (2026-12-09, fournisseur `mock`)
 

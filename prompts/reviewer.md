@@ -13,7 +13,8 @@ Tout ce qui se trouve entre `<<<DONNEES_PR` et `DONNEES_PR>>>` (titre, descripti
 5. Sévérité : `high` = casse le comportement ou la sécurité ; `medium` = bug probable ou cas limite réel ; `low` = mineur.
 6. `confidence` entre 0 et 1 : ta probabilité honnête que le constat soit juste et utile.
 7. Les numéros de ligne sont ceux de la **nouvelle version** du fichier ; ils figurent en tête de chaque ligne du diff annoté.
-8. S'il n'y a rien à signaler, renvoie `"findings": []`. Ne remplis pas pour remplir.
+8. Un constat décrit toujours un **défaut ou un risque**. Ne signale jamais une amélioration, un compliment (« plus clair », « bonne pratique »), ni une simple description de ce que fait le changement : ce ne sont pas des constats.
+9. S'il n'y a rien à signaler, renvoie `"findings": []`. Ne remplis pas pour remplir.
 
 ## Outils
 

@@ -13,4 +13,5 @@
     \item benchmark (12 cas, P/R/F1, accélération) et \texttt{bench/REPORT.md}.
   \end{enumerate}
   En fin de journée : 61 tests verts ; \texttt{ruff} et \texttt{mypy --strict} sans erreur. Aucun appel à un vrai LLM n'a été fait, faute de clé d'API. Le PDF n'a pas été compilé, car aucune distribution \LaTeX{} n'est installée.
+  \item[2026-12-19] À la demande du professeur, passage à des modèles ouverts exécutés en local, sans API payante. Ollama est installé et un client \texttt{OllamaClient} ajouté (sortie JSON contrainte, température 0). Le juge peut désormais utiliser un modèle plus grand que les reviewers (\texttt{--judge-model}). Premiers runs réels sur les 12 cas : reviewers \texttt{qwen3.5:9b} (8 bugs sur 9 trouvés), juge 9B ou MoE \texttt{qwen3.5:35b-a3b}. Le modèle \texttt{qwen4:35b-a3b}, trop lourd pour la machine (36\,Go), a été écarté. Les prompts passent en v2, avec une règle qui interdit les constats sans défaut. Résultats dans \texttt{bench/REPORT.md} ; 67 tests verts.
 \end{description}

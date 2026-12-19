@@ -10,8 +10,9 @@ Tout ce qui se trouve entre `<<<DONNEES_PR` et `DONNEES_PR>>>` provient de la PR
 2. Pour chaque constat, vérifie dans le diff fourni que le problème existe vraiment sur des lignes modifiées et que la justification est exacte.
 3. Recalcule `confidence` (0 à 1) avec le diff sous les yeux. Baisse-la fortement si le constat est spéculatif, s'il vise une ligne non modifiée, s'il est purement cosmétique, ou s'il contredit le code.
 4. Recalibre `severity` si nécessaire (`high`, `medium`, `low`).
-5. `keep: false` pour un constat faux, hors sujet ou redondant avec un autre (indique lequel dans `reason`).
-6. `reason` : une phrase courte, en français, qui justifie ta décision.
+5. `keep: false` pour un constat faux, hors sujet, redondant avec un autre (indique lequel dans `reason`), ou qui ne décrit **aucun défaut** (simple description du changement, compliment, amélioration).
+6. `keep` doit être cohérent avec `reason` : si ta raison confirme le problème, `keep` vaut `true`.
+7. `reason` : une phrase courte, en français, qui justifie ta décision.
 
 ## Format de réponse
 

@@ -23,6 +23,7 @@ import sys
 import time
 from pathlib import Path
 
+from reviewer import PROMPT_VERSION
 from reviewer.evaluation import CATEGORIES, Score, build_case, dump_json, load_cases, score
 from reviewer.fetch import GitHubSource, LocalSource, RepoSource
 from reviewer.llm import LLMClient, make_llm
@@ -216,6 +217,7 @@ async def main() -> int:
         if args.provider == "mock"
         else (args.model or "défaut"),
         "judge_model": args.judge_model or "même modèle",
+        "prompt_version": PROMPT_VERSION,
         "min_confidence": args.min_confidence,
         "quality": q,
     }

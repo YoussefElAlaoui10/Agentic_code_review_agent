@@ -22,6 +22,23 @@ Reviewers + juge & 0 & 0 & 9 & 0,00 & 0,00 & 0,00 \\
 \end{tabular}
 \end{center}
 
+\paragraph{Modèles locaux (19 décembre 2026).} Les reviewers utilisent \texttt{qwen3.5:9b} (modèle dense de 6,6\,Go, entièrement sur la GPU RTX 3080 Ti Laptop). Le juge est soit ce même modèle, soit \texttt{qwen3.5:35b-a3b}, un MoE de 35 milliards de paramètres dont environ 3 milliards sont actifs par token, réparti entre GPU et CPU.
+
+\begin{center}
+\begin{tabular}{llrrrr}
+\toprule
+Prompts & Juge & TP/FP/FN (juge) & Précision & Rappel & F1 \\
+\midrule
+v1 & 9B & 6/1/3 & 0,86 & 0,67 & 0,75 \\
+v1 & 35B-A3B & 8/1/1 & 0,89 & 0,89 & 0,89 \\
+v2 & 9B & 8/0/1 & 1,00 & 0,89 & 0,94 \\
+v2 & 35B-A3B & 7/0/2 & 1,00 & 0,78 & 0,88 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Les reviewers 9B trouvent 8 bugs sur 9. Le juge est le maillon faible : il rend parfois \texttt{keep: false} alors que sa propre justification confirme le bug. Les prompts v2 ont été écrits après avoir vu ces 12 cas, donc leur gain est probablement surestimé. Avec 9 bugs, une seule différence fait varier le rappel de 11 points : il faut plus de cas, dont certains jamais vus pendant la mise au point.
+
 \paragraph{Parallélisme.} La mesure porte sur dask/dask\#12793 (10 tâches), avec une latence simulée de 0,5\,s par appel. Le temps de revue passe de 5,13\,s (concurrence 1) à 2,05\,s (concurrence 3, $\times 2{,}50$) puis à 1,03\,s (concurrence 6, $\times 5{,}00$). Ces gains correspondent exactement à la borne théorique de $\lceil 10/c \rceil$ rondes.
 
 \paragraph{Limites.} Les limites sont les suivantes :
