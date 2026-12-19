@@ -18,16 +18,16 @@ Après la mise au point des prompts v2 sur les 12 premiers cas (split `dev`), 15
 | Juge | Split | Reviewers seuls (TP/FP/FN) | Avec juge (TP/FP/FN) | Précision | Rappel | F1 (avec juge) |
 |---|---|---|---|---|---|---|
 | qwen3.5:9b | dev (12) | 8 / 0 / 1 | 8 / 0 / 1 | 1,00 | 0,89 | 0,94 |
-| qwen3.5:9b | **test (15)** | 10 / 1 / 2 | 6 / 0 / 6 | 1,00 | 0,50 | 0,67 |
+| qwen3.5:9b | **test (15)** | 11 / 1 / 1 | 6 / 0 / 6 | 1,00 | 0,50 | 0,67 |
 | qwen3.5:35b-a3b | dev (12) | 8 / 0 / 1 | 7 / 0 / 2 | 1,00 | 0,78 | 0,88 |
-| qwen3.5:35b-a3b | **test (15)** | 10 / 1 / 2 | 10 / 0 / 2 | 1,00 | 0,83 | 0,91 |
+| qwen3.5:35b-a3b | **test (15)** | 11 / 1 / 1 | 10 / 0 / 2 | 1,00 | 0,83 | 0,91 |
 
 Sources : [`results/27-cas/`](results/27-cas/).
 
 Observations :
-- **Sur les cas jamais vus, les reviewers 9B trouvent 10 défauts sur 12.** C'est proche du score sur `dev` : les prompts v2 ne semblent pas avoir été trop ajustés aux 12 premiers cas.
+- **Sur les cas jamais vus, les reviewers 9B trouvent 11 défauts sur 12** (après le correctif de la boucle de répétition, voir plus bas). C'est proche du score sur `dev` : les prompts v2 ne semblent pas avoir été trop ajustés aux 12 premiers cas.
 - **Le juge 9B est trop sévère** : sur `test`, il écarte 4 vrais bugs sur 10. Le **juge MoE 35B-A3B** les garde tous, sans laisser passer de faux positif. C'est le meilleur compromis mesuré.
-- **`cjson-04` : échec du reviewer.** Le modèle 9B entre dans une boucle de répétition ; Ollama interrompt la génération (« token repeat limit reached ») et, à température 0, les trois nouveaux essais échouent de la même façon. Il faut une parade (pénalité de répétition, ou température plus haute au nouvel essai).
+- **`cjson-04` : boucle de répétition.** Au premier run, le modèle 9B entrait dans une boucle de répétition. Ollama interrompait la génération (« token repeat limit reached ») et, à température 0, les nouveaux essais échouaient à l'identique. Correctif : après une boucle, les nouveaux essais de la même requête passent à une température non nulle avec une pénalité de répétition. Le reviewer signale alors la bonne ligne, mais avec une justification fausse (il affirme que `sizeof("")` vaut 0, alors que cela vaut 1). Les deux juges écartent le constat : le bug reste manqué, cette fois pour une erreur de compréhension du modèle et non plus à cause d'un plantage.
 - **`cjson-07` (performance)** : le reviewer voit bien le problème, mais il le classe `bug` au lieu de `perf`. Comme la règle d'appariement exige la même catégorie, cela compte comme un faux positif et un manqué.
 - **Échantillon encore petit** : avec 12 défauts, un défaut de différence fait varier le rappel de 8 points.
 

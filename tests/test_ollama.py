@@ -10,6 +10,7 @@ import pytest
 from reviewer.llm import (
     CachedLLM,
     LLMError,
+    LLMMessage,
     LLMRetryableError,
     OllamaClient,
     make_llm,
@@ -94,3 +95,25 @@ def test_fabrique(monkeypatch: pytest.MonkeyPatch) -> None:
     assert isinstance(
         make_llm("ollama", "inkling-2-mini", use_cache=True), (CachedLLM, OllamaClient)
     )
+
+
+async def test_boucle_de_repetition_puis_reessai_moins_deterministe() -> None:
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        if len(bodies) == 1:
+            return httpx.Response(
+                500, json={"error": "prediction aborted, token repeat limit reached"}
+            )
+        return httpx.Response(200, json={"message": {"content": "{}"}})
+
+    llm = client_with(httpx.MockTransport(handler))
+    msgs: list[LLMMessage] = [{"role": "user", "content": "x"}]
+    with pytest.raises(LLMRetryableError, match="répétition"):
+        await llm.complete("s", msgs)
+    await llm.complete("s", msgs)
+    first, second = (b["options"] for b in bodies)
+    assert isinstance(first, dict) and isinstance(second, dict)
+    assert first["temperature"] == 0 and "repeat_penalty" not in first
+    assert second["temperature"] > 0 and second["repeat_penalty"] > 1

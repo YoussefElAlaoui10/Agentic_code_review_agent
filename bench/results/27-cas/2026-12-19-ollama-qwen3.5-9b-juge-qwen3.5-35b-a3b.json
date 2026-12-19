@@ -8,20 +8,20 @@
   "quality": {
     "cases": 27,
     "reviewers": {
-      "tp": 18,
+      "tp": 19,
       "fp": 1,
-      "fn": 3,
-      "precision": 0.947,
-      "recall": 0.857,
-      "f1": 0.9,
+      "fn": 2,
+      "precision": 0.95,
+      "recall": 0.905,
+      "f1": 0.927,
       "by_category": {
         "bug": {
-          "tp": 18,
+          "tp": 19,
           "fp": 1,
-          "fn": 2,
-          "precision": 0.947,
-          "recall": 0.9,
-          "f1": 0.923
+          "fn": 1,
+          "precision": 0.95,
+          "recall": 0.95,
+          "f1": 0.95
         },
         "test": {
           "tp": 0,
@@ -182,20 +182,20 @@
       "test": {
         "cases": 15,
         "reviewers": {
-          "tp": 10,
+          "tp": 11,
           "fp": 1,
-          "fn": 2,
-          "precision": 0.909,
-          "recall": 0.833,
-          "f1": 0.87,
+          "fn": 1,
+          "precision": 0.917,
+          "recall": 0.917,
+          "f1": 0.917,
           "by_category": {
             "bug": {
-              "tp": 10,
+              "tp": 11,
               "fp": 1,
-              "fn": 1,
-              "precision": 0.909,
-              "recall": 0.909,
-              "f1": 0.909
+              "fn": 0,
+              "precision": 0.917,
+              "recall": 1.0,
+              "f1": 0.957
             },
             "test": {
               "tp": 0,
@@ -268,8 +268,8 @@
       }
     },
     "tokens": [
-      11262,
-      1199
+      0,
+      0
     ],
     "per_case": [
       {
@@ -469,7 +469,7 @@
             }
           }
         },
-        "review_s": 0.06,
+        "review_s": 0.08,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -585,23 +585,23 @@
         "id": "cjson-04",
         "split": "test",
         "labels": 1,
-        "raw_findings": 0,
+        "raw_findings": 1,
         "final_findings": 0,
         "reviewers": {
-          "tp": 0,
+          "tp": 1,
           "fp": 0,
-          "fn": 1,
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1": 0.0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
           "by_category": {
             "bug": {
-              "tp": 0,
+              "tp": 1,
               "fp": 0,
-              "fn": 1,
-              "precision": 0.0,
-              "recall": 0.0,
-              "f1": 0.0
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
             },
             "test": {
               "tp": 0,
@@ -671,11 +671,9 @@
             }
           }
         },
-        "review_s": 25.96,
-        "tasks_failed": 1,
-        "warnings": [
-          "cJSON.c#1 : revue en échec (LLMRetryableError: Ollama : erreur 500 {\"error\":\"prediction aborted, token repeat limit reached\"})"
-        ],
+        "review_s": 0.07,
+        "tasks_failed": 0,
+        "warnings": [],
         "findings": []
       },
       {
@@ -768,7 +766,7 @@
             }
           }
         },
-        "review_s": 40.72,
+        "review_s": 0.11,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -875,7 +873,7 @@
             }
           }
         },
-        "review_s": 4.73,
+        "review_s": 0.07,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -982,7 +980,7 @@
             }
           }
         },
-        "review_s": 3.35,
+        "review_s": 0.08,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -1077,7 +1075,7 @@
             }
           }
         },
-        "review_s": 0.07,
+        "review_s": 0.1,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -1267,7 +1265,7 @@
             }
           }
         },
-        "review_s": 0.04,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -1374,7 +1372,7 @@
             }
           }
         },
-        "review_s": 0.04,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -1469,7 +1467,7 @@
             }
           }
         },
-        "review_s": 0.03,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -1576,7 +1574,7 @@
             }
           }
         },
-        "review_s": 2.91,
+        "review_s": 0.04,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -1683,7 +1681,7 @@
             }
           }
         },
-        "review_s": 2.64,
+        "review_s": 0.03,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -1790,7 +1788,7 @@
             }
           }
         },
-        "review_s": 3.29,
+        "review_s": 0.03,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -1897,7 +1895,7 @@
             }
           }
         },
-        "review_s": 3.76,
+        "review_s": 0.03,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -2004,7 +2002,7 @@
             }
           }
         },
-        "review_s": 0.04,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -2099,7 +2097,7 @@
             }
           }
         },
-        "review_s": 0.05,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -2515,7 +2513,7 @@
             }
           }
         },
-        "review_s": 2.59,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -2622,7 +2620,7 @@
             }
           }
         },
-        "review_s": 3.19,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -2729,7 +2727,7 @@
             }
           }
         },
-        "review_s": 2.8,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -2836,7 +2834,7 @@
             }
           }
         },
-        "review_s": 2.76,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": [
@@ -2943,7 +2941,7 @@
             }
           }
         },
-        "review_s": 0.01,
+        "review_s": 0.02,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []
@@ -3038,7 +3036,7 @@
             }
           }
         },
-        "review_s": 0.02,
+        "review_s": 0.01,
         "tasks_failed": 0,
         "warnings": [],
         "findings": []

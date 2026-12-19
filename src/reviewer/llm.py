@@ -213,8 +213,13 @@ class OllamaClient:
     - température 0 : un modèle local l'accepte, ce qui rend les runs reproductibles ;
     - ``think`` active ou non le raisonnement des modèles qui en ont un (Qwen3.5...) ;
     - ``num_ctx`` : fenêtre de contexte allouée (Ollama prend 4096 par défaut, trop peu
-      pour un morceau de diff accompagné du fichier complet).
+      pour un morceau de diff accompagné du fichier complet) ;
+    - boucle de répétition : si Ollama interrompt la génération (« token repeat limit »),
+      les nouveaux essais de la même requête passent à une température non nulle avec une
+      pénalité de répétition, sinon ils échoueraient à l'identique (température 0).
     """
+
+    REPEAT_ERROR = "repeat limit"
 
     def __init__(
         self,
@@ -238,11 +243,21 @@ class OllamaClient:
         self.model = model
         # La réflexion change les réponses : elle fait partie de la clé de cache.
         self.cache_tag = f"ollama:{model}:think={self.think}:ctx={self.num_ctx}"
+        self._repeat_failures: dict[str, int] = {}
 
     async def complete(
         self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
     ) -> LLMResult:
         httpx = self._httpx
+        key = cache_key(system, json.dumps(list(messages), ensure_ascii=False))
+        failures = self._repeat_failures.get(key, 0)
+        options: dict[str, Any] = {
+            "temperature": 0,
+            "num_ctx": self.num_ctx,
+            "num_predict": max_tokens,
+        }
+        if failures:
+            options |= {"temperature": min(0.3 * failures, 0.9), "repeat_penalty": 1.15}
         payload = {
             "model": self.model,
             "stream": False,
@@ -253,7 +268,7 @@ class OllamaClient:
                 {"role": "system", "content": system},
                 *({"role": m["role"], "content": m["content"]} for m in messages),
             ],
-            "options": {"temperature": 0, "num_ctx": self.num_ctx, "num_predict": max_tokens},
+            "options": options,
         }
         try:
             resp = await self._client.post(f"{self.host}/api/chat", json=payload)
@@ -265,10 +280,16 @@ class OllamaClient:
             raise LLMRetryableError(f"connexion Ollama : {exc!r}") from exc
         if resp.status_code == 404:
             raise LLMError(f"modèle {self.model!r} absent : lancer `ollama pull {self.model}`")
+        if resp.status_code >= 500 and self.REPEAT_ERROR in resp.text:
+            self._repeat_failures[key] = failures + 1
+            raise LLMRetryableError(
+                "Ollama : boucle de répétition, nouvel essai moins déterministe"
+            )
         if resp.status_code == 429 or resp.status_code >= 500:
             raise LLMRetryableError(f"Ollama : erreur {resp.status_code} {resp.text[:200]}")
         if resp.status_code >= 400:
             raise LLMError(f"Ollama : erreur {resp.status_code} {resp.text[:200]}")
+        self._repeat_failures.pop(key, None)
         data = resp.json()
         return LLMResult(
             text=data.get("message", {}).get("content", ""),
