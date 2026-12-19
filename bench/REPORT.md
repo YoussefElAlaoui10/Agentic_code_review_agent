@@ -1,17 +1,47 @@
 # Rapport de benchmark
 
-> **État au 2026-12-19 : premiers runs réels, avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
+> **État au 2026-12-20 : runs réels avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
 
 ## Jeu de données
 
-- 12 cas issus de `targets/` (licence MIT) : 9 bugs injectés et 3 leurres sains.
+- 27 cas issus de `targets/` (licence MIT), répartis en deux splits :
+  - `dev` (12 cas : 9 bugs, 3 leurres), utilisés pendant la mise au point des prompts ;
+  - `test` (15 cas : 11 bugs, 1 problème de performance, 3 leurres), mis de côté et jamais utilisés pour ajuster quoi que ce soit.
+- Cas `dev` :
   - C (cJSON) : comparaison flottante stricte, masque de type retiré, décalage d'un cran dans le parcours d'un tableau.
   - JavaScript (LittleJS) : `mod` faux pour les négatifs, borne `<=` dans `formatTime`, `clamp` retiré de `percent`.
   - Rust (tiny2d) : `key_pressed` qui lit le mauvais ensemble, `released` jamais vidé, unité de temps incohérente.
   - Leurres : un commentaire reformulé (avec un `FIXME`), une variable locale renommée, une ligne de documentation ajoutée.
 - Tous les bugs sont **sémantiques** : aucun motif lexical ne les trahit. C'est voulu, pour qu'un outil purement syntaxique ne puisse pas les trouver.
 
+## Synthèse (2026-12-20) : sortie contrainte par schéma, juge v3
+
+Configuration actuelle du pipeline :
+- les réponses des modèles locaux sont **contraintes par le schéma JSON exact** attendu (reviewer et juge) ;
+- **prompts du juge v3** : explication du sens du diff (`-` ancien, `+` nouveau) et raison écrite **avant** la décision. Ce changement a été validé sur `dev` seulement, puis mesuré une seule fois sur `test`.
+
+27 cas ; les 21 défauts se répartissent en 9 `dev` et 12 `test`.
+
+| Reviewers | Juge | Reviewers seuls, test (TP/FP/FN) | Avec juge, test (TP/FP/FN) | F1 test (juge) | F1 total (juge) |
+|---|---|---|---|---|---|
+| qwen3.5:9b | qwen3.5:9b | 11 / 1 / 1 | 10 / 1 / 2 | 0,87 | 0,90 |
+| qwen3.5:9b | qwen3.5:35b-a3b (MoE) | 11 / 1 / 1 | 10 / 1 / 2 | 0,87 | 0,87 |
+| qwen3.5:9b | inkling-2-mini (MoE) | 11 / 1 / 1 | 9 / 1 / 3 | 0,82 | 0,84 |
+| inkling-2-mini | inkling-2-mini | 1 / 0 / 11 | 1 / 0 / 11 | 0,15 | 0,25 |
+| *Pi + qwen3.5:9b (sans juge)* | — | 9 / 2 / 3 | — | 0,78 (sans juge) | 0,79 |
+
+Sources : [`results/juge-v3/`](results/juge-v3/), [`results/schema/`](results/schema/) (juge v2 avec schéma) et [`results/pi/`](results/pi/).
+
+Ce qu'on en retient :
+1. **Les reviewers `qwen3.5:9b` sont solides** : 19 défauts sur 21 au total, et 11 sur 12 sur les cas jamais vus, avec un seul faux positif. Ce faux positif est le problème de performance `cjson-07`, bien trouvé mais classé `bug`.
+2. **Le juge n'apporte rien sur ce jeu de données ; il coûte même du rappel.** Les reviewers ne produisent presque aucun faux positif, donc le juge n'a rien à filtrer : il ne peut qu'écarter de vrais bugs. Pour évaluer son utilité, il faut des cas qui piègent les reviewers (des leurres plus difficiles). Avec ce jeu, la meilleure configuration est **reviewers seuls** (F1 0,93).
+3. **La forme de la sortie compte autant que le modèle.** Avec la seule contrainte `format=json`, Inkling ne suivait pas l'enveloppe attendue et ne trouvait rien. Avec le schéma, il répond correctement. Pour le juge 9B, le schéma l'obligeait d'abord à décider `keep` avant d'argumenter : son rappel sur `test` tombait à 0,25. Mettre la raison en premier et expliquer le sens du diff le remonte à 0,83.
+4. **Inkling 2 Mini, en reviewer, ne trouve que 3 défauts sur 21** : il renvoie presque toujours une liste vide. En juge, il garde presque tout. Il est nettement en dessous de Qwen3.5-9B pour cette tâche, du moins via Ollama 0.40 et avec nos prompts en français.
+5. **À même modèle, notre pipeline bat Pi** (F1 0,93 contre 0,79), surtout grâce à la sortie contrainte et au diff annoté.
+
 ## Résultats sur 27 cas, dont 15 mis de côté (2026-12-19)
+
+*Runs antérieurs au schéma JSON et au juge v3, conservés pour l'historique.*
 
 Après la mise au point des prompts v2 sur les 12 premiers cas (split `dev`), 15 cas nouveaux ont été ajoutés (split `test`) : 11 bugs, 1 problème de performance et 3 leurres, en C, JavaScript et Rust. Ils n'ont servi à ajuster ni les prompts ni les seuils. Prompts v2, reviewers `qwen3.5:9b`.
 
@@ -67,7 +97,39 @@ Source : [`results/2026-12-09-mock.md`](results/2026-12-09-mock.md)
 - Comme prévu, les règles heuristiques ne trouvent aucun des 9 bugs sémantiques.
 - Le seul constat brut est un **faux positif sur un leurre** : le `FIXME` du commentaire reformulé dans cJSON, avec une confiance de 0,5. Le juge l'écarte, car il est sous le seuil de 0,6. Cela illustre ce que le juge doit apporter : moins de bruit, au prix éventuel de rappel.
 
+## Comparaison de harness : notre pipeline contre Pi
+
+[Pi](https://github.com/earendil-works/pi) (MIT) est un agent de code minimaliste : une seule boucle, ses outils propres et un prompt système court. On le lance sur les 27 cas avec le **même modèle** (`qwen3.5:9b`), les **mêmes règles de revue** (section copiée de `prompts/reviewer.md`) et des outils en lecture seule (`read`, `grep`, `find`, `ls`). Il reçoit le diff sur l'entrée standard et travaille dans la copie du dépôt après changement. Script : [`run_pi.py`](run_pi.py). Les deux tournent avec une fenêtre de contexte de 16K tokens.
+
+| Harness | TP | FP | FN | Précision | Rappel | F1 |
+|---|---|---|---|---|---|---|
+| Notre pipeline (reviewers seuls, sans juge) | 19 | 1 | 2 | 0,95 | 0,90 | 0,93 |
+| Pi (un seul agent) | 15 | 2 | 6 | 0,88 | 0,71 | 0,79 |
+
+Source : [`results/pi/`](results/pi/).
+
+Ce qui explique l'écart :
+- **4 des 6 défauts manqués par Pi sont des erreurs de format.** Sa réponse finale ne contient pas de JSON exploitable. Notre pipeline contraint la sortie en JSON et demande une réparation en cas d'échec.
+- **Ses 2 faux positifs tombent sur la bonne ligne, mais en catégorie `test`** (« pas de test pour ce changement ») au lieu du bug.
+- **Notre pipeline donne au modèle le diff annoté de numéros de ligne**, plus le fichier complet et le test lié. Pi doit retrouver lui-même les lignes et le contexte.
+
 ## Parallélisme
+
+### Avec un vrai modèle local
+
+Revue de dask/dask#12793 (10 tâches) par `qwen3.5:9b` sur une seule GPU, sans cache. Ollama dispose de 4 emplacements parallèles. Avant chaque niveau, le modèle est déjà chargé, et un préfixe unique empêche de réutiliser le cache de prompts du niveau précédent.
+
+| Concurrence | Revue (s) | Somme des tâches (s) | Accélération |
+|---|---|---|---|
+| 1 | 57,5 | 57,5 | ×1,00 |
+| 2 | 50,5 | 97,3 | ×1,14 |
+| 4 | 39,8 | 145,3 | ×1,45 |
+
+Source : [`results/temps-reel/`](results/temps-reel/). Le gain est modeste parce que les reviewers partagent **la même GPU** : chaque requête ralentit quand plusieurs tournent en même temps (la somme des durées des tâches augmente). Le parallélisme rapporte beaucoup plus avec une API distante, où chaque requête est servie par du matériel séparé. Une première mesure, sans préchargement ni préfixe unique, donnait un ×2,59 impossible avec 2 reviewers : la mesure du niveau 1 comprenait le chargement du modèle. Elle a été écartée.
+
+Cette PR a aussi révélé un défaut : sur deux fichiers, le fichier complet plus le test dépassaient les 16K tokens du modèle, et ces tâches échouaient. Le reviewer relance désormais une fois avec le diff seul et laisse un avertissement.
+
+### Avec une latence simulée
 
 Revue de dask/dask#12793 (10 fichiers, donc 10 tâches), avec une latence LLM simulée de 0,5 s par appel :
 

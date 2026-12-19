@@ -41,6 +41,17 @@ Les reviewers 9B trouvent 8 bugs sur 9. Le juge est le maillon faible : il rend 
 
 \paragraph{Cas mis de côté.} Quinze cas nouveaux (split \texttt{test}) ont été ajoutés après la mise au point des prompts : 11 bugs, 1 problème de performance et 3 leurres. Sur ces cas, les reviewers 9B trouvent 11 défauts sur 12. Avec le juge 9B, il n'en reste que 6 (précision 1,00, rappel 0,50) ; avec le juge MoE 35B-A3B, il en reste 10 (précision 1,00, rappel 0,83, F1 0,91). Une boucle de répétition du modèle 9B a été corrigée : après un échec de ce type, le nouvel essai passe à une température non nulle. Un problème de performance a été trouvé mais classé \texttt{bug}.
 
+\paragraph{Synthèse au 20 décembre 2026.} Les réponses locales sont maintenant contraintes par le schéma JSON exact. Le juge v3 lit explicitement le sens du diff et argumente avant de décider ; ce changement a été validé sur \texttt{dev}, puis mesuré une seule fois sur \texttt{test}. Résultats sur les 27 cas (F1 avec juge) :
+\begin{itemize}
+  \item reviewers \texttt{qwen3.5:9b} seuls : 19 défauts sur 21, 1 faux positif, F1 0,93 ;
+  \item avec juge 9B : 0,90 ; avec juge MoE 35B-A3B : 0,87 ; avec juge Inkling 2 Mini : 0,84 ;
+  \item Inkling 2 Mini en reviewer : 3 défauts sur 21 (F1 0,25) ;
+  \item Pi avec le même modèle 9B, sans juge : F1 0,79.
+\end{itemize}
+Sur ce jeu de données, les reviewers ne produisent presque pas de faux positifs : le juge n'a rien à filtrer et ne peut que perdre du rappel. Mesurer son apport demande des leurres plus difficiles.
+
+\paragraph{Comparaison de harness et parallélisme réel.} Notre pipeline bat Pi à modèle égal, surtout grâce à la sortie contrainte et au diff annoté. Sur une seule GPU, 4 reviewers en parallèle n'accélèrent la revue que d'un facteur 1,45 (contre 5 en latence simulée), car les requêtes se partagent le même matériel.
+
 \paragraph{Parallélisme.} La mesure porte sur dask/dask\#12793 (10 tâches), avec une latence simulée de 0,5\,s par appel. Le temps de revue passe de 5,13\,s (concurrence 1) à 2,05\,s (concurrence 3, $\times 2{,}50$) puis à 1,03\,s (concurrence 6, $\times 5{,}00$). Ces gains correspondent exactement à la borne théorique de $\lceil 10/c \rceil$ rondes.
 
 \paragraph{Limites.} Les limites sont les suivantes :

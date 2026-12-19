@@ -58,7 +58,7 @@ uv run review https://github.com/dask/dask/pull/12803 --provider ollama
 uv run review <url> --provider ollama --judge-model qwen3.5:35b-a3b --timeout 600
 ```
 
-Avec un modèle local, la température est fixée à 0 et la sortie est contrainte en JSON. Le parallélisme aide moins qu'avec une API, car les reviewers partagent la même GPU.
+Avec un modèle local, la température est fixée à 0 et la sortie est contrainte par le schéma JSON exact attendu (reviewer ou juge). Le parallélisme aide moins qu'avec une API, car les reviewers partagent la même GPU.
 
 ## Utilisation
 

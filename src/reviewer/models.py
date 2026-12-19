@@ -232,13 +232,14 @@ JUDGE_OUTPUT_SCHEMA: dict[str, object] = {
             "items": {
                 "type": "object",
                 "properties": {
+                    # La raison d'abord : le modèle argumente avant de trancher.
                     "id": {"type": "integer"},
+                    "reason": {"type": "string"},
                     "keep": {"type": "boolean"},
                     "confidence": {"type": "number"},
                     "severity": {"type": "string", "enum": _SEVERITIES},
-                    "reason": {"type": "string"},
                 },
-                "required": ["id", "keep", "confidence", "severity", "reason"],
+                "required": ["id", "reason", "keep", "confidence", "severity"],
             },
         }
     },
