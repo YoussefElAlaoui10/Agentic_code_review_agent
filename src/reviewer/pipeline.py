@@ -37,10 +37,11 @@ async def review(
         patches[task.chunk.file] = "\n".join(
             filter(None, [patches.get(task.chunk.file), task.chunk.patch])
         )
+    judge_client = (judge_llm or llm) if use_judge_llm else None
     j = await judge(
         run.findings,
         patches,
-        (judge_llm or llm) if use_judge_llm else None,
+        judge_client,
         min_confidence=min_confidence,
     )
     total = time.perf_counter() - t0
@@ -49,6 +50,7 @@ async def review(
         pr_url=plan.pr.url,
         title=plan.pr.title,
         model=llm.model,
+        judge_model=judge_client.model if judge_client else "",
         prompt_version=PROMPT_VERSION,
         min_confidence=min_confidence,
         findings=j.findings,

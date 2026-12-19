@@ -2,6 +2,7 @@
 
 - ``AnthropicClient`` : SDK officiel ``anthropic`` (défaut, modèle ``claude-opus-5-5``) ;
 - ``OpenAIClient`` : SDK ``openai`` (dépendance optionnelle ``[openai]``) ;
+- ``OllamaClient`` : modèle local (Hugging Face via Ollama), gratuit et hors ligne ;
 - ``MockLLM`` : réponses scriptées, hors ligne (tests et benchmark de vitesse) ;
 - ``CachedLLM`` : enveloppe de cache disque (même modèle + mêmes prompts = même réponse).
 
@@ -27,6 +28,7 @@ log = logging.getLogger(__name__)
 
 DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
 DEFAULT_OPENAI_MODEL = "gpt-4.1"
+DEFAULT_OLLAMA_MODEL = "qwen3.5:9b"
 
 
 class LLMMessage(TypedDict):
@@ -204,6 +206,78 @@ class MockLLM:
         )
 
 
+class OllamaClient:
+    """Modèle local servi par Ollama (API native ``/api/chat``), sans clé ni coût par token.
+
+    - sortie contrainte en JSON (``format="json"``), ce qui aide beaucoup les petits modèles ;
+    - température 0 : un modèle local l'accepte, ce qui rend les runs reproductibles ;
+    - ``think`` active ou non le raisonnement des modèles qui en ont un (Qwen3.5...) ;
+    - ``num_ctx`` : fenêtre de contexte allouée (Ollama prend 4096 par défaut, trop peu
+      pour un morceau de diff accompagné du fichier complet).
+    """
+
+    def __init__(
+        self,
+        model: str = DEFAULT_OLLAMA_MODEL,
+        *,
+        host: str | None = None,
+        think: bool | None = None,
+        num_ctx: int | None = None,
+        client: Any = None,
+    ) -> None:
+        import httpx
+
+        self._httpx = httpx
+        self.host = (host or os.environ.get("OLLAMA_HOST") or "http://localhost:11434").rstrip("/")
+        if not self.host.startswith("http"):
+            self.host = f"http://{self.host}"
+        env_think = os.environ.get("OLLAMA_THINK", "").lower()
+        self.think = think if think is not None else env_think in ("1", "true", "oui")
+        self.num_ctx = num_ctx or int(os.environ.get("OLLAMA_NUM_CTX", "32768"))
+        self._client = client or httpx.AsyncClient(timeout=httpx.Timeout(900.0, connect=5.0))
+        self.model = model
+        # La réflexion change les réponses : elle fait partie de la clé de cache.
+        self.cache_tag = f"ollama:{model}:think={self.think}:ctx={self.num_ctx}"
+
+    async def complete(
+        self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
+    ) -> LLMResult:
+        httpx = self._httpx
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "format": "json",
+            "think": self.think,
+            "keep_alive": "15m",
+            "messages": [
+                {"role": "system", "content": system},
+                *({"role": m["role"], "content": m["content"]} for m in messages),
+            ],
+            "options": {"temperature": 0, "num_ctx": self.num_ctx, "num_predict": max_tokens},
+        }
+        try:
+            resp = await self._client.post(f"{self.host}/api/chat", json=payload)
+        except httpx.ConnectError as exc:
+            raise LLMError(
+                f"Ollama ne répond pas sur {self.host} (lancer l'application ou `ollama serve`)"
+            ) from exc
+        except httpx.TransportError as exc:  # inclut les délais dépassés
+            raise LLMRetryableError(f"connexion Ollama : {exc!r}") from exc
+        if resp.status_code == 404:
+            raise LLMError(f"modèle {self.model!r} absent : lancer `ollama pull {self.model}`")
+        if resp.status_code == 429 or resp.status_code >= 500:
+            raise LLMRetryableError(f"Ollama : erreur {resp.status_code} {resp.text[:200]}")
+        if resp.status_code >= 400:
+            raise LLMError(f"Ollama : erreur {resp.status_code} {resp.text[:200]}")
+        data = resp.json()
+        return LLMResult(
+            text=data.get("message", {}).get("content", ""),
+            model=data.get("model", self.model),
+            input_tokens=int(data.get("prompt_eval_count") or 0),
+            output_tokens=int(data.get("eval_count") or 0),
+        )
+
+
 class CachedLLM:
     """Met en cache disque les réponses d'un ``LLMClient`` (clé = modèle + prompts)."""
 
@@ -215,7 +289,8 @@ class CachedLLM:
     async def complete(
         self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
     ) -> LLMResult:
-        key = cache_key(self.model, system, json.dumps(list(messages), ensure_ascii=False))
+        tag = getattr(self.inner, "cache_tag", self.model)
+        key = cache_key(tag, system, json.dumps(list(messages), ensure_ascii=False))
         hit = self.cache.get(key)
         if hit is not None:
             return LLMResult(text=hit["text"], model=hit["model"], cached=True)
@@ -227,15 +302,17 @@ class CachedLLM:
 def make_llm(
     provider: str | None = None, model: str | None = None, use_cache: bool = True
 ) -> LLMClient:
-    """Fabrique le client choisi par ``LLM_PROVIDER`` (anthropic | openai)."""
+    """Fabrique le client choisi par ``LLM_PROVIDER`` (anthropic | openai | ollama)."""
     provider = (provider or os.environ.get("LLM_PROVIDER") or "anthropic").lower()
     client: LLMClient
     if provider == "anthropic":
         client = AnthropicClient(model or DEFAULT_ANTHROPIC_MODEL)
     elif provider == "openai":
         client = OpenAIClient(model or DEFAULT_OPENAI_MODEL)
+    elif provider == "ollama":
+        client = OllamaClient(model or DEFAULT_OLLAMA_MODEL)
     else:
-        raise LLMError(f"fournisseur LLM inconnu : {provider!r} (anthropic ou openai)")
+        raise LLMError(f"fournisseur LLM inconnu : {provider!r} (anthropic, openai ou ollama)")
     root = default_cache_root()
     return CachedLLM(client, DiskCache(root, "llm")) if use_cache and root else client
 

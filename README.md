@@ -36,12 +36,29 @@ Variables d'environnement, jamais journalisées (voir `.env.example`) :
 | Variable | Rôle |
 |---|---|
 | `ANTHROPIC_API_KEY` | Clé Claude. Ou bien `ant auth login`, que le SDK lit automatiquement. |
-| `LLM_PROVIDER` | `anthropic` (défaut), `openai` ou `mock` |
+| `LLM_PROVIDER` | `anthropic` (défaut), `openai`, `ollama` (modèle local) ou `mock` |
 | `OPENAI_API_KEY` | si `LLM_PROVIDER=openai` |
 | `GITHUB_TOKEN` | Optionnel pour une PR publique (60 requêtes/h sans). Requis pour `search_repo` et `--post`. |
+| `OLLAMA_HOST` | Adresse d'Ollama, `http://localhost:11434` par défaut |
+| `OLLAMA_NUM_CTX` | Fenêtre de contexte allouée au modèle local (32768 par défaut) |
+| `OLLAMA_THINK` | `1` pour activer le raisonnement des modèles qui en ont un (plus lent) |
 | `REVIEWER_CACHE_DIR` | Cache disque, `.cache` par défaut ; `off` pour le désactiver. |
 
 Le modèle par défaut est `claude-opus-5-5`, avec un effort `medium`. Le repli serveur en cas de refus (`fallbacks="default"`) est activé ; il n'a aucun effet sur un modèle qui ne le prend pas en charge.
+
+### Modèle local (sans clé, sans coût)
+
+Les modèles ouverts de Hugging Face tournent en local avec [Ollama](https://ollama.com). Le modèle par défaut est `qwen3.5:9b` (6,6 Go en Q4, entièrement sur une GPU de 16 Go).
+
+```bash
+winget install Ollama.Ollama        # ou https://ollama.com/download
+ollama pull qwen3.5:9b
+uv run review https://github.com/dask/dask/pull/12803 --provider ollama
+# Juge plus grand (MoE : beaucoup de paramètres, peu d'actifs par token)
+uv run review <url> --provider ollama --judge-model qwen3.5:35b-a3b --timeout 600
+```
+
+Avec un modèle local, la température est fixée à 0 et la sortie est contrainte en JSON. Le parallélisme aide moins qu'avec une API, car les reviewers partagent la même GPU.
 
 ## Utilisation
 
@@ -59,7 +76,7 @@ uv run review https://github.com/dask/dask/pull/12803 --provider mock
 uv run review https://github.com/owner/repo/pull/N --post
 ```
 
-Options utiles : `--out` (dossier de sortie, `out/` par défaut), `--no-judge-llm` (fusion et filtre sans réévaluation LLM), `--no-cache`, `-v`.
+Options utiles : `--judge-provider` et `--judge-model` (un autre modèle pour le juge), `--timeout` (délai par appel LLM), `--out` (dossier de sortie, `out/` par défaut), `--no-judge-llm` (fusion et filtre sans réévaluation LLM), `--no-cache`, `-v`.
 
 ### Exemple d'exécution
 
@@ -115,7 +132,7 @@ uv run mypy                 # mode strict
 
 ## Reproductibilité et limites
 
-- **Température** : les modèles Claude actuels (Opus 5.5) n'acceptent pas de température. La reproductibilité passe par le cache disque des réponses (clé : modèle et prompts) et par la version des prompts inscrite dans chaque rapport.
+- **Température** : les modèles Claude actuels (Opus 5.5) n'acceptent pas de température ; les modèles locaux tournent à température 0. La reproductibilité passe par le cache disque des réponses (clé : modèle et prompts) et par la version des prompts inscrite dans chaque rapport.
 - **Orchestrateur** : sa planification est déterministe, pas un appel LLM.
 - **OpenAI** : l'implémentation existe mais n'a pas été testée contre l'API réelle.
 - **`search_repo`** : utilise la recherche de code GitHub, qui exige `GITHUB_TOKEN`.

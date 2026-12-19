@@ -3,6 +3,8 @@
 Usage :
     uv run python bench/run_bench.py                         # fournisseur mock (gratuit)
     uv run python bench/run_bench.py --provider anthropic    # Claude : coûte des tokens
+    uv run python bench/run_bench.py --provider ollama --model qwen3.5:9b \
+        --judge-model qwen4:35b-a3b                          # local : gratuit, sur GPU
 
 Qualité : chaque cas de ``bench/labels`` est construit (bugs injectés dans une copie de
 ``targets/``) puis revu ; on compare (a) les constats bruts des reviewers et (b) la sortie
@@ -16,7 +18,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
+import re
 import sys
+import time
 from pathlib import Path
 
 from reviewer.evaluation import CATEGORIES, Score, build_case, dump_json, load_cases, score
@@ -40,17 +44,28 @@ def get_llm(
 async def quality(args: argparse.Namespace) -> dict[str, object]:
     cases = load_cases(BENCH / "labels")
     llm = get_llm(args.provider, args.model)
+    judge_llm = (
+        get_llm(args.judge_provider or args.provider, args.judge_model or args.model)
+        if args.judge_provider or args.judge_model
+        else None
+    )
     raw_total, judged_total = Score(), Score()
     per_case = []
     tokens = [0, 0]
     for case in cases:
+        if args.cases and case.id not in args.cases:
+            continue
         built = build_case(case, ROOT / "targets", BENCH / ".work")
+        t0 = time.perf_counter()
         report = await review(
             LocalSource(built.diff_path, built.repo_dir, case.title),
             llm,
             concurrency=args.concurrency,
             min_confidence=args.min_confidence,
+            judge_llm=judge_llm,
+            timeout=args.timeout,
         )
+        elapsed = time.perf_counter() - t0
         raw = [*report.findings, *(d.finding for d in report.dropped)]
         s_raw, s_judged = score(raw, built.labels), score(report.findings, built.labels)
         raw_total.add(s_raw)
@@ -65,18 +80,19 @@ async def quality(args: argparse.Namespace) -> dict[str, object]:
                 "final_findings": len(report.findings),
                 "reviewers": s_raw.to_dict(),
                 "reviewers_plus_judge": s_judged.to_dict(),
-                "review_s": report.timings.total_s,
+                "review_s": round(elapsed, 2),
+                "tasks_failed": report.stats.tasks_failed,
                 "warnings": report.warnings,
                 "findings": [f.model_dump() for f in report.findings],
             }
         )
         print(
             f"  {case.id:16} étiquettes={len(built.labels)} bruts={len(raw)} "
-            f"publiés={len(report.findings)} TP(juge)={s_judged.tp}",
+            f"publiés={len(report.findings)} TP(juge)={s_judged.tp} ({elapsed:.0f}s)",
             file=sys.stderr,
         )
     return {
-        "cases": len(cases),
+        "cases": len(per_case),
         "reviewers": raw_total.to_dict(),
         "reviewers_plus_judge": judged_total.to_dict(),
         "tokens": tokens,
@@ -122,7 +138,7 @@ def markdown(result: dict[str, object]) -> str:
     assert isinstance(q, dict)
     lines = [
         f"# Résultats du benchmark ({result['date']}, fournisseur `{result['provider']}`, "
-        f"modèle `{result['model']}`)",
+        f"modèle `{result['model']}`, juge `{result.get('judge_model', 'même modèle')}`)",
         "",
         f"{q['cases']} cas, seuil de confiance {result['min_confidence']}.",
         "",
@@ -170,8 +186,13 @@ def markdown(result: dict[str, object]) -> str:
 
 async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--provider", default="mock", choices=["mock", "anthropic", "openai"])
+    providers = ["mock", "anthropic", "openai", "ollama"]
+    p.add_argument("--provider", default="mock", choices=providers)
     p.add_argument("--model", default=None)
+    p.add_argument("--judge-provider", default=None, choices=providers)
+    p.add_argument("--judge-model", default=None, help="modèle du juge (défaut : --model)")
+    p.add_argument("--timeout", type=float, default=600.0, help="délai par appel LLM (s)")
+    p.add_argument("--cases", type=lambda s: s.split(","), default=None, help="ids à garder")
     p.add_argument("--concurrency", type=int, default=3)
     p.add_argument("--min-confidence", type=float, default=0.6)
     p.add_argument("--levels", type=lambda s: [int(x) for x in s.split(",")], default=[1, 3, 6])
@@ -194,6 +215,7 @@ async def main() -> int:
         "model": get_llm(args.provider, args.model).model
         if args.provider == "mock"
         else (args.model or "défaut"),
+        "judge_model": args.judge_model or "même modèle",
         "min_confidence": args.min_confidence,
         "quality": q,
     }
@@ -206,7 +228,10 @@ async def main() -> int:
             if args.real_timing
             else f"latence LLM simulée de {args.mock_latency}s par appel"
         )
-    stem = f"{result['date']}-{args.provider}"
+    slug = re.sub(r"[^A-Za-z0-9.]+", "-", str(result["model"])).strip("-")
+    stem = f"{result['date']}-{args.provider}" + (f"-{slug}" if args.model else "")
+    if args.judge_model:
+        stem += "-juge-" + re.sub(r"[^A-Za-z0-9.]+", "-", args.judge_model).strip("-")
     dump_json(args.out / f"{stem}.json", result)
     md = markdown(result)
     (args.out / f"{stem}.md").write_text(md, encoding="utf-8")

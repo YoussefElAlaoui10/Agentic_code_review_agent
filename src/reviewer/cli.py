@@ -39,11 +39,15 @@ def main(
     min_confidence: Annotated[
         float, typer.Option(min=0.0, max=1.0, help="Seuil de confiance des constats publiés")
     ] = 0.6,
-    model: Annotated[str | None, typer.Option(help="Modèle (défaut : claude-opus-5-5)")] = None,
+    model: Annotated[
+        str | None,
+        typer.Option(help="Modèle des reviewers (défaut : claude-opus-5-5 ; ollama : qwen3.5:9b)"),
+    ] = None,
     provider: Annotated[
         str,
         typer.Option(
-            envvar="LLM_PROVIDER", help="anthropic | openai | mock (heuristique hors ligne)"
+            envvar="LLM_PROVIDER",
+            help="anthropic | openai | ollama (modèle local) | mock (heuristique)",
         ),
     ] = "anthropic",
     out: Annotated[Path, typer.Option(help="Dossier de sortie (review.json, review.md)")] = Path(
@@ -59,6 +63,16 @@ def main(
         bool,
         typer.Option("--judge-llm/--no-judge-llm", help="Réévaluer les constats avec le juge LLM"),
     ] = True,
+    judge_provider: Annotated[
+        str | None, typer.Option(help="Fournisseur du juge (défaut : celui des reviewers)")
+    ] = None,
+    judge_model: Annotated[
+        str | None,
+        typer.Option(help="Modèle du juge, p. ex. un modèle plus grand (défaut : --model)"),
+    ] = None,
+    timeout: Annotated[
+        float, typer.Option(min=1.0, help="Délai maximal par appel LLM, en secondes")
+    ] = 180.0,
     cache: Annotated[
         bool, typer.Option("--cache/--no-cache", help="Cache disque des réponses LLM")
     ] = True,
@@ -91,20 +105,23 @@ def main(
         raise typer.BadParameter("--post n'est possible qu'avec une URL de PR GitHub")
     try:
         llm = build_llm(provider.lower(), model, cache)
+        judge = None
+        if judge_provider or judge_model:
+            judge = build_llm((judge_provider or provider).lower(), judge_model or model, cache)
     except LLMError as exc:
         console.print(f"[red]Configuration LLM invalide : {exc}[/red]")
         raise typer.Exit(2) from exc
     if provider.lower() == "mock":
         console.print("[yellow]Mode mock : règles heuristiques, aucun LLM n'est appelé.[/yellow]")
 
-    report = asyncio.run(_run(source, llm, concurrency, min_confidence, judge_llm))
+    report = asyncio.run(_run(source, llm, concurrency, min_confidence, judge_llm, judge, timeout))
     render_terminal(report, console)
     json_path, md_path = write_outputs(report, out)
     console.print(f"Écrit : {json_path} et {md_path}")
     if report.stats.tasks and report.stats.tasks_failed == report.stats.tasks:
         console.print(
             "[red]Toutes les tâches de revue ont échoué (clé d'API ? réseau ?). "
-            "Configurer ANTHROPIC_API_KEY (ou `ant auth login`).[/red]"
+            "Vérifier le fournisseur (clé d'API, ou Ollama lancé ?).[/red]"
         )
         raise typer.Exit(1)
     if post:
@@ -113,7 +130,13 @@ def main(
 
 
 async def _run(
-    source: RepoSource, llm: LLMClient, concurrency: int, min_confidence: float, use_judge_llm: bool
+    source: RepoSource,
+    llm: LLMClient,
+    concurrency: int,
+    min_confidence: float,
+    use_judge_llm: bool,
+    judge: LLMClient | None = None,
+    timeout: float = 180.0,
 ) -> ReviewReport:
     try:
         return await review(
@@ -122,6 +145,8 @@ async def _run(
             concurrency=concurrency,
             min_confidence=min_confidence,
             use_judge_llm=use_judge_llm,
+            judge_llm=judge,
+            timeout=timeout,
         )
     finally:
         if isinstance(source, GitHubSource):

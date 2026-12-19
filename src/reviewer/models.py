@@ -154,6 +154,7 @@ class ReviewReport(BaseModel):
     pr_url: str
     title: str = ""
     model: str = ""
+    judge_model: str = ""
     prompt_version: str = ""
     min_confidence: float = 0.6
     findings: list[Finding] = Field(default_factory=list)
