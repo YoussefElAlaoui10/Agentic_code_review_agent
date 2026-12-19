@@ -19,7 +19,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .fetch import RepoSource
-from .llm import LLMClient, LLMMessage, Sleep, call_with_retries
+from .llm import LLMClient, LLMContextError, LLMMessage, Sleep, call_with_retries
 from .models import Finding, PRInfo, ReviewTask, ToolCall
 
 log = logging.getLogger(__name__)
@@ -206,8 +206,31 @@ async def review_task(
     kwargs: dict[str, Any] = {"timeout": timeout, "max_retries": max_retries}
     if sleep is not None:
         kwargs["sleep"] = sleep
+    reduced = False
     while True:
-        result = await call_with_retries(llm, system, messages, **kwargs)
+        try:
+            result = await call_with_retries(llm, system, messages, **kwargs)
+        except LLMContextError:
+            # Fenêtre trop petite (modèle local) : un seul repli, avec le diff seul.
+            if reduced or len(messages) > 1:
+                raise
+            reduced = True
+            outcome.warnings.append(
+                f"{label} : contexte réduit (fichier complet et test omis, prompt trop long)"
+            )
+            lite = task.model_copy(
+                update={
+                    "full_file": None,
+                    "test_file_content": None,
+                    "notes": [
+                        *task.notes,
+                        "Contexte réduit : le fichier complet et le test ont été omis "
+                        "(prompt trop long pour le modèle) ; utilise read_file au besoin.",
+                    ],
+                }
+            )
+            messages = [{"role": "user", "content": build_user_message(lite, pr)}]
+            continue
         outcome.llm_calls += 1
         outcome.input_tokens += result.input_tokens
         outcome.output_tokens += result.output_tokens

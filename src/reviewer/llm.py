@@ -61,6 +61,10 @@ class LLMRateLimitError(LLMRetryableError):
         self.retry_after = retry_after
 
 
+class LLMContextError(LLMError):
+    """Le prompt dépasse la fenêtre de contexte du modèle : il faut le raccourcir."""
+
+
 class LLMRefusalError(LLMError):
     """Le modèle a décliné la requête (``stop_reason == "refusal"``)."""
 
@@ -124,6 +128,8 @@ class AnthropicClient:
         except a.APIStatusError as exc:
             if exc.status_code in (408, 409, 529):
                 raise LLMRetryableError(f"erreur {exc.status_code}") from exc
+            if exc.status_code == 400 and "prompt is too long" in str(exc.message):
+                raise LLMContextError("prompt trop long pour le modèle") from exc
             raise LLMError(f"erreur API {exc.status_code} : {exc.message}") from exc
         except a.APIConnectionError as exc:  # inclut APITimeoutError
             raise LLMRetryableError(f"connexion : {exc}") from exc
@@ -287,6 +293,8 @@ class OllamaClient:
             )
         if resp.status_code == 429 or resp.status_code >= 500:
             raise LLMRetryableError(f"Ollama : erreur {resp.status_code} {resp.text[:200]}")
+        if resp.status_code == 400 and "context length" in resp.text:
+            raise LLMContextError(f"prompt trop long pour num_ctx={self.num_ctx}")
         if resp.status_code >= 400:
             raise LLMError(f"Ollama : erreur {resp.status_code} {resp.text[:200]}")
         self._repeat_failures.pop(key, None)

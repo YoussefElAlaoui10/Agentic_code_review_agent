@@ -21,12 +21,14 @@ import datetime as dt
 import re
 import sys
 import time
+import uuid
+from collections.abc import Sequence
 from pathlib import Path
 
 from reviewer import PROMPT_VERSION
 from reviewer.evaluation import CATEGORIES, Score, build_case, dump_json, load_cases, score
 from reviewer.fetch import GitHubSource, LocalSource, RepoSource
-from reviewer.llm import LLMClient, make_llm
+from reviewer.llm import LLMClient, LLMMessage, LLMResult, make_llm
 from reviewer.mock import heuristic_llm
 from reviewer.pipeline import review
 
@@ -116,14 +118,30 @@ async def quality(args: argparse.Namespace) -> dict[str, object]:
     }
 
 
+class FreshPrefixLLM:
+    """Préfixe unique par niveau de concurrence : empêche un serveur local (Ollama) de
+    réutiliser le cache de prompts du niveau précédent, ce qui fausserait la mesure."""
+
+    def __init__(self, inner: LLMClient, tag: str) -> None:
+        self.inner, self.tag, self.model = inner, tag, inner.model
+
+    async def complete(
+        self, system: str, messages: Sequence[LLMMessage], max_tokens: int = 16000
+    ) -> LLMResult:
+        return await self.inner.complete(f"[mesure {self.tag}]\n{system}", messages, max_tokens)
+
+
 async def timing(args: argparse.Namespace) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for c in args.levels:
-        llm = (
-            get_llm(args.provider, args.model, use_cache=False)
-            if args.real_timing
-            else heuristic_llm(latency=args.mock_latency)
-        )
+        llm: LLMClient
+        if args.real_timing:
+            inner = get_llm(args.provider, args.model, use_cache=False)
+            # Échauffement : le chargement du modèle ne doit pas compter dans la mesure.
+            await inner.complete("Réponds {}.", [{"role": "user", "content": "{}"}], 8)
+            llm = FreshPrefixLLM(inner, f"{c}-{uuid.uuid4().hex[:8]}")
+        else:
+            llm = heuristic_llm(latency=args.mock_latency)
         source: RepoSource = GitHubSource(args.timing_pr)
         try:
             report = await review(source, llm, concurrency=c, use_judge_llm=False)

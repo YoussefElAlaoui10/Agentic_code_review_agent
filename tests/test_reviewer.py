@@ -282,3 +282,23 @@ async def test_anthropic_client_maps_errors() -> None:
         await AnthropicClient(client=_anthropic_with(refusal)).complete(
             "s", [{"role": "user", "content": "x"}]
         )
+
+
+async def test_prompt_trop_long_replie_sur_le_diff_seul(source: LocalSource) -> None:
+    from reviewer.llm import LLMContextError
+
+    seen: list[str] = []
+
+    def responder(_s: str, messages: Sequence[LLMMessage]) -> str:
+        seen.append(messages[0]["content"])
+        if len(seen) == 1:
+            raise LLMContextError("prompt trop long")
+        return '{"findings": []}'
+
+    task = TASK.model_copy(update={"full_file": "x = 1\n" * 50, "test_file": "t.py"})
+    task.test_file_content = "def test(): pass\n"
+    out = await review_task(task, PR, MockLLM(responder), source)
+    assert len(seen) == 2
+    assert "Contenu complet" in seen[0] and "Contenu complet" not in seen[1]
+    assert "Contexte réduit" in seen[1]
+    assert any("contexte réduit" in w for w in out.warnings)
