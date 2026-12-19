@@ -1,6 +1,7 @@
 {
   "id": "tiny2d-01",
   "kind": "injected",
+  "split": "dev",
   "target": "tiny2d",
   "title": "Lecture des touches pressées",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

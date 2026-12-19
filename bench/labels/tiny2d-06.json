@@ -1,0 +1,22 @@
+{
+  "id": "tiny2d-06",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "Conversion d'une couleur RGBA",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/math.rs",
+      "find": "a as f32 / 255.0,",
+      "replace": "b as f32 / 255.0,"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "l'alpha prend la valeur du bleu"
+    }
+  ]
+}

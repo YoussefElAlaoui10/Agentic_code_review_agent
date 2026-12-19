@@ -1,0 +1,22 @@
+{
+  "id": "tiny2d-04",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "Caméra orthographique centrée",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": "let t = height * 0.5;",
+      "replace": "let t = width * 0.5;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le haut de la projection utilise la largeur : image déformée"
+    }
+  ]
+}

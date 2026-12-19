@@ -41,6 +41,9 @@ class Expected(BaseModel):
 class Case(BaseModel):
     id: str
     kind: Literal["injected", "github"] = "injected"
+    # dev : cas vus pendant la mise au point des prompts ; test : cas mis de côté, jamais
+    # utilisés pour ajuster quoi que ce soit (mesure honnête de la généralisation).
+    split: Literal["dev", "test"] = "dev"
     target: str = ""
     title: str = ""
     pr_url: str | None = None

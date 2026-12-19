@@ -1,6 +1,7 @@
 {
   "id": "cjson-02",
   "kind": "injected",
+  "split": "dev",
   "target": "cjson",
   "title": "Simplifie cJSON_IsNumber",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

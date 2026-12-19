@@ -1,0 +1,22 @@
+{
+  "id": "cjson-06",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "Détachement du dernier élément d'un tableau",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "parent->child->prev = item->prev;",
+      "replace": "parent->child->prev = item;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le premier enfant pointe vers l'élément détaché : pointeur pendant après sa libération"
+    }
+  ]
+}

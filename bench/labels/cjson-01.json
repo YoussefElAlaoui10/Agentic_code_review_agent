@@ -1,6 +1,7 @@
 {
   "id": "cjson-01",
   "kind": "injected",
+  "split": "dev",
   "target": "cjson",
   "title": "Comparaison stricte dans compare_double",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

@@ -1,0 +1,22 @@
+{
+  "id": "cjson-05",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "Calcul de taille du tampon d'impression sans l'octet final",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "needed += p->offset + 1;",
+      "replace": "needed += p->offset;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "un octet de moins que nécessaire : débordement d'un octet lors de l'écriture du '\\0'"
+    }
+  ]
+}

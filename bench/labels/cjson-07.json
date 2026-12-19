@@ -1,0 +1,22 @@
+{
+  "id": "cjson-07",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "Croissance du tampon d'impression",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "newsize = needed * 2;",
+      "replace": "newsize = needed;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "perf",
+      "note": "plus de croissance géométrique : une réallocation à chaque ajout, coût quadratique"
+    }
+  ]
+}

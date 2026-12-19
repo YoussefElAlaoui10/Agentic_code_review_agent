@@ -1,6 +1,7 @@
 {
   "id": "littlejs-leurre",
   "kind": "injected",
+  "split": "dev",
   "target": "littlejs",
   "title": "Renomme une variable locale de formatTime",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

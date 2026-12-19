@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre2",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "Reformule un commentaire de la caméra",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": "// Ortho with origin at center, +Y up",
+      "replace": "// Orthographic projection: origin at the center, +Y pointing up"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre : changement sain, aucun constat attendu (mesure les faux positifs)."
+}

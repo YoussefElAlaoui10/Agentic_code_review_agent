@@ -1,6 +1,7 @@
 {
   "id": "tiny2d-leurre",
   "kind": "injected",
+  "split": "dev",
   "target": "tiny2d",
   "title": "Documente le champ dt",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

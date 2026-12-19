@@ -1,0 +1,22 @@
+{
+  "id": "littlejs-07",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "Tirage d'un élément au hasard",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "return list[value * list.length | 0];",
+      "replace": "return list[value * (list.length - 1) | 0];"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le dernier élément n'est jamais tiré"
+    }
+  ]
+}

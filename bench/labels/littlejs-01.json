@@ -1,6 +1,7 @@
 {
   "id": "littlejs-01",
   "kind": "injected",
+  "split": "dev",
   "target": "littlejs",
   "title": "Simplifie mod",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

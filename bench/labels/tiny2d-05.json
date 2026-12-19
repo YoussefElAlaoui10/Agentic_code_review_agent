@@ -1,0 +1,22 @@
+{
+  "id": "tiny2d-05",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "Indices du second triangle d'un quad",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": ".extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);",
+      "replace": ".extend_from_slice(&[base, base + 1, base + 2, base + 1, base + 2, base + 3]);"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le second triangle ne couvre plus la moitié du quad"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "littlejs-05",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "Collision cercle-cercle",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "const r = radiusA + radiusB;",
+      "replace": "const r = radiusA - radiusB;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "la somme des rayons devient une différence : collisions manquées"
+    }
+  ]
+}

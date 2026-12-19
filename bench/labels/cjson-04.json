@@ -1,0 +1,22 @@
+{
+  "id": "cjson-04",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "Copie de chaîne sans place pour le zéro final",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "length = strlen((const char*)string) + sizeof(\"\");",
+      "replace": "length = strlen((const char*)string);"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "le memcpy ne copie plus le '\\0' : la copie n'est pas terminée (lecture hors limites)"
+    }
+  ]
+}

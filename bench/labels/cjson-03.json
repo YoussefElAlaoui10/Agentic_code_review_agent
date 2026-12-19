@@ -1,6 +1,7 @@
 {
   "id": "cjson-03",
   "kind": "injected",
+  "split": "dev",
   "target": "cjson",
   "title": "Parcours des éléments d'un tableau",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

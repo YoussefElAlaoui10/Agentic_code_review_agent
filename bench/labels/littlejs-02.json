@@ -1,6 +1,7 @@
 {
   "id": "littlejs-02",
   "kind": "injected",
+  "split": "dev",
   "target": "littlejs",
   "title": "Affichage des secondes dans formatTime",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

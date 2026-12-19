@@ -1,0 +1,22 @@
+{
+  "id": "littlejs-04",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "Test de recouvrement de boîtes",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "const sy = sizeA.y + sizeB.y;",
+      "replace": "const sy = sizeA.y + sizeB.x;"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "la hauteur combinée utilise la largeur de B"
+    }
+  ]
+}

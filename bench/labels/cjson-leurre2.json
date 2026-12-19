@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre2",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "Reformule un commentaire de ensure",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "/* make sure that offset is valid */",
+      "replace": "/* the offset must stay inside the buffer */"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre : changement sain, aucun constat attendu (mesure les faux positifs)."
+}

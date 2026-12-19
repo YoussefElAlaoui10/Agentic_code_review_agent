@@ -1,0 +1,22 @@
+{
+  "id": "tiny2d-07",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "Nombre d'indices dessinés",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": "ctx.draw(0, self.indices.len() as i32, 1);",
+      "replace": "ctx.draw(0, self.verts.len() as i32, 1);"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "dessine le nombre de sommets au lieu du nombre d'indices : un tiers des triangles manque"
+    }
+  ]
+}

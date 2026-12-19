@@ -1,6 +1,7 @@
 {
   "id": "cjson-leurre",
   "kind": "injected",
+  "split": "dev",
   "target": "cjson",
   "title": "Reformule un commentaire",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",

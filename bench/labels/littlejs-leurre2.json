@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre2",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "Sépare deux déclarations dans rotate",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "const c = cos(-angle), s = sin(-angle);",
+      "replace": "const c = cos(-angle);\n        const s = sin(-angle);"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre : changement sain, aucun constat attendu (mesure les faux positifs)."
+}

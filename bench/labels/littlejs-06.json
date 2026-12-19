@@ -1,0 +1,22 @@
+{
+  "id": "littlejs-06",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "Limitation de la longueur d'un vecteur",
+  "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "return l > length ? this.scale(length/l) : this.copy();",
+      "replace": "return l > length ? this.scale(l/length) : this.copy();"
+    }
+  ],
+  "expected": [
+    {
+      "mutation": 0,
+      "category": "bug",
+      "note": "facteur inversé : le vecteur est allongé au lieu d'être raccourci"
+    }
+  ]
+}

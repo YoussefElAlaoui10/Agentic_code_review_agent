@@ -1,6 +1,7 @@
 {
   "id": "littlejs-03",
   "kind": "injected",
+  "split": "dev",
   "target": "littlejs",
   "title": "Simplifie percent",
   "annotator": "Maximiliano (bugs injectés, étiquettes par construction)",
