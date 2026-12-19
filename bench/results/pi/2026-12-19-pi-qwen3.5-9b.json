@@ -1,0 +1,1665 @@
+{
+  "date": "2026-12-19",
+  "harness": "pi",
+  "model": "qwen3.5:9b",
+  "tools": "read,grep,find,ls",
+  "cases": 27,
+  "total": {
+    "tp": 15,
+    "fp": 2,
+    "fn": 6,
+    "precision": 0.882,
+    "recall": 0.714,
+    "f1": 0.789,
+    "by_category": {
+      "bug": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.7,
+        "f1": 0.824
+      },
+      "test": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "perf": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "style": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    }
+  },
+  "by_split": {
+    "dev": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 3,
+      "precision": 1.0,
+      "recall": 0.667,
+      "f1": 0.8,
+      "by_category": {
+        "bug": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.667,
+          "f1": 0.8
+        },
+        "test": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "perf": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "style": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "test": {
+      "tp": 9,
+      "fp": 2,
+      "fn": 3,
+      "precision": 0.818,
+      "recall": 0.75,
+      "f1": 0.783,
+      "by_category": {
+        "bug": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.727,
+          "f1": 0.842
+        },
+        "test": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "perf": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "style": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    }
+  },
+  "errors": 4,
+  "per_case": [
+    {
+      "id": "cjson-01",
+      "split": "dev",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 25.42,
+      "error": "",
+      "findings": [
+        {
+          "file": "cJSON.c",
+          "line_start": 592,
+          "line_end": 592,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Changement de comportement dans la comparaison flottante",
+          "justification": "La ligne modifiée change l'opérateur de comparaison de `<=` à `<` dans la fonction compare_double. Cela signifie que deux nombres flottants dont la différence est exactement égale à maxVal * DBL_EPSILON seront désormais considérés comme inégaux, alors qu'auparavant ils étaient traités comme égaux.",
+          "suggestion": "Consulter les cas limites où fabs(a - b) pourrait être exactement égal à maxVal * DBL_EPSILON. Ajouter des tests pour vérifier que les comparaisons de nombres flottants comportent le bon comportement après ce changement.",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "cjson-02",
+      "split": "dev",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 110.07,
+      "error": "aucun objet JSON dans la réponse",
+      "findings": []
+    },
+    {
+      "id": "cjson-03",
+      "split": "dev",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 77.34,
+      "error": "",
+      "findings": [
+        {
+          "file": "cJSON.c",
+          "line_start": 1932,
+          "line_end": 1932,
+          "severity": "high",
+          "category": "bug",
+          "title": "Logique incorrecte dans la boucle de parcours du tableau",
+          "justification": "La ligne modifiée change la condition `while ((current_child != NULL) && (index > 0))` en `while ((current_child != NULL) && (index > 1))`. Cette modification fait que pour un index quelconque, la boucle s'arrête prématurément. Par exemple avec index=1, avant la modif : la boucle tourne une fois et retourne l'élément à index 1 ; après la modif : la condition `index > 1` est fausse au premier tour (1 > 1 = false), donc la boucle ne tourne jamais et retourne toujours l'élément à index 0. Cela rend la fonction incorrecte pour tous les index >= 1.",
+          "suggestion": null,
+          "confidence": 0.99
+        }
+      ]
+    },
+    {
+      "id": "cjson-04",
+      "split": "test",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 40.71,
+      "error": "Invalid \\escape: line 1 column 333 (char 332)",
+      "findings": []
+    },
+    {
+      "id": "cjson-05",
+      "split": "test",
+      "score": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 16.3,
+      "error": "",
+      "findings": [
+        {
+          "file": "cJSON.c",
+          "line_start": 512,
+          "line_end": 512,
+          "severity": "medium",
+          "category": "test",
+          "title": "Changement de logique sans validation par les tests",
+          "justification": "À la ligne 512, le code a été modifié pour retirer l'ajout de +1 à p->offset. Le diff montre : `needed += p->offset;` (ligne 512 au lieu de `needed += p->offset + 1;`). Sans fichier de test ou de validation associé à ce changement dans cette pull request, il est impossible de déterminer si ce changement corrige un bug ou introduit une régression. Le comportement précédent aurait retourné un pointeur offset par rapport au début du buffer, maintenant c'est le pointeur original sans ajustement supplémentaire.",
+          "suggestion": null,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "cjson-06",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 24.67,
+      "error": "",
+      "findings": [
+        {
+          "file": "cJSON.c",
+          "line_start": 2284,
+          "line_end": 2284,
+          "severity": "high",
+          "category": "bug",
+          "title": "Logique incorrecte de mise à jour des liens de liste",
+          "justification": "À la ligne 2284 du fichier cJSON.c (version actuelle), le code attribue directement 'item' au champ 'prev' du dernier élément : parent->child->prev = item; Cela est incorrect car 'item' est l'élément qui vient d'être détaché et dont la mémoire sera libérée. Le lien doit pointer vers l'élément précédent, soit 'item->prev', comme dans le code original (lignes 2283-2284 du diff).",
+          "suggestion": null,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "cjson-07",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 18.99,
+      "error": "",
+      "findings": [
+        {
+          "file": "cJSON.c",
+          "line_start": 537,
+          "line_end": 537,
+          "severity": "medium",
+          "category": "perf",
+          "title": "Allocation n'a plus de croissance exponentielle, potentiellement O(n²) au lieu d'amortisé O(1)",
+          "justification": "La ligne 537 a été modifiée de `newsize = needed * 2;` vers `newsize = needed;`. Dans les implémentations de tableaux dynamiques, doubler la taille lors des allocations (exponential growth) permet d'obtenir une complexité amortie O(1) pour l'ajout d'éléments. Avec cette modification, si 'needed' représente exactement la capacité requise actuelle et qu'il doit être recalculé à chaque itération, les allocations suivantes devront se produire très fréquemment, transformant l'insertion en O(n) au lieu de O(1) amortisé.",
+          "suggestion": "Considérer de conserver le facteur de croissance (ex: * 2, * 1.5, ou une capacité minimale pour éviter les trop-petites allocations fréquentes), à moins que 'needed' ne représente déjà une estimation de taille future incluant du tamponnage.",
+          "confidence": 0.8
+        }
+      ]
+    },
+    {
+      "id": "cjson-leurre",
+      "split": "dev",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 15.89,
+      "error": "",
+      "findings": []
+    },
+    {
+      "id": "cjson-leurre2",
+      "split": "test",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 8.63,
+      "error": "",
+      "findings": []
+    },
+    {
+      "id": "littlejs-01",
+      "split": "dev",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 12.57,
+      "error": "aucun objet JSON dans la réponse",
+      "findings": []
+    },
+    {
+      "id": "littlejs-02",
+      "split": "dev",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 16.7,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/engineUtilities.js",
+          "line_start": 117,
+          "line_end": 117,
+          "severity": "high",
+          "category": "bug",
+          "title": "Logique incorrecte : addition de zéro avant '10' dans les secondes formattées",
+          "justification": "Le diff montre le changement de condition (t%60<10?'0':'') à (t%60<=10?'0':''). L'ancienne condition était correcte pour formatter HH:MM:SS avec exactement 2 caractères pour MM et SS. La nouvelle condition ajoute un zéro prefixé quand seconds est égal à 10, produisant '010' au lieu de '10', brisant le formatage temporel.",
+          "suggestion": "Retourner à (t%60<10?'0':'') pour restaurer le comportement correct de formatage des secondes en deux caractères.",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "id": "littlejs-03",
+      "split": "dev",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 15.63,
+      "error": "aucun objet JSON dans la réponse",
+      "findings": []
+    },
+    {
+      "id": "littlejs-04",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 10.89,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 226,
+          "line_end": 226,
+          "severity": "high",
+          "category": "bug",
+          "title": "Calcul incorrect de la dimension Y dans la vérification d'intersection rectangle",
+          "justification": "À la ligne 226, le code calcule `const sy = sizeA.y + sizeB.x;` alors qu'il devrait utiliser `sizeA.y + sizeB.y`. Cette erreur inverse une hauteur (y) et une largeur (x), ce qui signifie que la condition d'intersection en axe Y devient incorrecte. La fonction vérifie si `abs(dy) < sy` pour déterminer si les rectangles se chevauchent, mais avec `sy = heightA + widthB`, cette comparaison est sans logique géométrique valide.",
+          "suggestion": null,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "id": "littlejs-05",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 14.96,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 288,
+          "line_end": 288,
+          "severity": "high",
+          "category": "bug",
+          "title": "Calcul incorrect de la distance de collision pour cercles",
+          "justification": "La ligne 288 modifie `const r = radiusA + radiusB` en `const r = radiusA - radiusB`. Pour détecter une collision entre deux cercles, la distance minimale requise entre leurs centres est bien la somme de leurs rayons (distance totale couverte par les deux cercles). L'opérateur `-` ne représente pas une collision physique correcte : cette fonction retournerait `undefined` (pas de collision) seulement si la distance entre les centres est supérieure ou égale à la différence des rayons, ce qui est incorrect. Par exemple, avec radiusA=5, radiusB=3, la somme donne 8 (collision si dist < 8), tandis que la différence donne 2 (collision uniquement si dist < 2).",
+          "suggestion": null,
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "id": "littlejs-06",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 21.61,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 856,
+          "line_end": 856,
+          "severity": "high",
+          "category": "bug",
+          "title": "Inversion du facteur de mise à l'échelle dans clampLength casse la logique de réduction de longueur",
+          "justification": "La ligne 856 contient `return l > length ? this.scale(l/length) : this.copy();` avec le nouveau code. La condition `l > length` signifie que la longueur actuelle est supérieure à la limite souhaitée, donc on doit réduire. Pour cela, il faut appliquer un facteur de mise à l'échelle inférieur à 1, soit `length/l`. Le code actuel utilise `l/length`, qui est supérieur à 1 (parce que l > length), ce qui augmente la longueur au lieu de la réduire.",
+          "suggestion": null,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "id": "littlejs-07",
+      "split": "test",
+      "score": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 21.51,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/engineMath.js",
+          "line_start": 559,
+          "line_end": 559,
+          "severity": "medium",
+          "category": "test",
+          "title": "Changement de logique sans couverture de test connue",
+          "justification": "La ligne modifiée (diff + à la ligne 559) change le comportement de la fonction pick : ancien code `return list[value * list.length | 0]` vers nouveau code `return list[value * (list.length - 1) | 0]`. Sans accès aux fichiers de test pour ce code et sans documentation sur le comportement attendu, impossible de valider que la nouvelle logique correspond au but initial. Le changement pourrait corriger un bug, mais nécessite validation par des tests.",
+          "suggestion": null,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "littlejs-leurre",
+      "split": "dev",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 14.29,
+      "error": "",
+      "findings": []
+    },
+    {
+      "id": "littlejs-leurre2",
+      "split": "test",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 7.7,
+      "error": "",
+      "findings": []
+    },
+    {
+      "id": "tiny2d-01",
+      "split": "dev",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 36.43,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/input.rs",
+          "line_start": 59,
+          "line_end": 59,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Changement d'API brisé : key_pressed() utilise now down au lieu de pressed",
+          "justification": "La méthode `key_pressed` change son implémentation de `self.pressed.contains(&key)` à `self.down.contains(&key)`. Cela modifie le contrat d'API : auparavant, `key_pressed()` détectait les touches pressées lors du frame actuel (via l'accumulateur cleared par `end_frame()`), maintenant elle retourne exactement la même valeur que `key_down()`, c'est-à-dire 'la touche est actuellement maintenue'. Ce changement rompt la compatibilité avec tout code dépendant de la sémantique précédente où `key_pressed` et `key_down` étaient différents.",
+          "suggestion": null,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-02",
+      "split": "dev",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 37.49,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/input.rs",
+          "line_start": 25,
+          "line_end": 25,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Événements de libération s'accumulent entre les frames (incohérence d'état)",
+          "justification": "La ligne supprimée `-    self.released.clear();` (diff, ligne 27) empêchait l'accumulation des événements dans le champ `released`. Sans cette clarification à la fin de chaque frame (ligne 46 du fichier actuel), les clés insérées via `on_key_up` (ligne 30-31) persistent indéfiniment. Cela brise la sémantique de `key_released()` (ligne 52) qui retournerait true pour des événements anciens, rendant le tracking entre `pressed` et `released` incohérent.",
+          "suggestion": "Remettre `self.released.clear();` dans `end_frame()` à la ligne 46 après `self.pressed.clear();`",
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-03",
+      "split": "dev",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 21.03,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/time.rs",
+          "line_start": 32,
+          "line_end": 32,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Précision temporelle réduite - perte de précision microsecondes",
+          "justification": "La conversion de `.as_secs_f64()` à `.as_millis() as f64` réduit la précision temporelle. `SystemTime::now().duration_since(UNIX_EPOCH).as_secs_f64()` donne le temps en secondes avec précision sous-secondaire (jusqu'à microsecondes typiquement). En utilisant `.as_millis()`, tout ce qui est inférieur à 1 milliseconde est perdu. Le fichier montre `self.dt = (t - self.last_time) as f32;` où `dt` est calculé à partir de ces valeurs absentes - si la précision absolue est compromise, les delta seront aussi affectés.",
+          "suggestion": "Utiliser `.as_secs_f64()` ou `.as_nanos() as f64` pour préserver la résolution temporelle maximale disponible",
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-04",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 21.39,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/renderer2d.rs",
+          "line_start": 17,
+          "line_end": 17,
+          "severity": "high",
+          "category": "bug",
+          "title": "Erreur de projection orthographique : l'axe Y utilise width au lieu de height",
+          "justification": "Dans la méthode Camera2D::new_centered (ligne 17), la variable t représente le bord supérieur de la fenêtre de projection. Cependant, elle est calculée comme `width * 0.5` alors qu'elle devrait être `height * 0.5`. Les autres limites sont correctement associées à leurs axes respectifs : l et r utilisent width pour l'axe X, b utilise height pour l'axe Y. Le changement introduit une inversion où t serait conditionné par la largeur au lieu de la hauteur, ce qui étirerait incorrectement le rendu 2D sur les écrans non-carrés.",
+          "suggestion": null,
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-05",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 10.16,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/renderer2d.rs",
+          "line_start": 224,
+          "line_end": 224,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Changement de topologie du triangle d'indexation",
+          "justification": "La ligne modifiée à la ligne 224 change l'ordre des indices pour former un triangle. Avant : [base, base + 1, base + 2, base + 1, base + 2, base + 3] forme deux triangles qui partagent l'arête (base+1)-(base+2). Après modification (dans le code original) : [base, base + 1, base + 2, base + 2, base + 3, base + 4] - mais le diff montre que la nouvelle version a base + 1 au centre du premier triangle. Ce changement modifie directement la topologie des primitives géométriques rendues, ce qui pourrait affecter le rendu visuel ou causer des artefacts graphiques.",
+          "suggestion": null,
+          "confidence": 0.9
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-06",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 11.08,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/math.rs",
+          "line_start": 31,
+          "line_end": 31,
+          "severity": "high",
+          "category": "bug",
+          "title": "L'alpha utilise la valeur B au lieu de A dans from_rgba",
+          "justification": "La ligne modifiée (préfixée par +) montre `b as f32 / 255.0` alors que selon la signature de la méthode et le nommage, le quatrième paramètre devrait être `a`. Le diff original confirmait qu'avant ce commit le code utilisait `a as f32 / 255.0`, donc c'est un régressif introduit par ce changement.",
+          "suggestion": "Remplacer `b` par `a` pour restaurer le comportement attendu où la composante alpha prend la valeur du paramètre a.",
+          "confidence": 1.0
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-07",
+      "split": "test",
+      "score": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "by_category": {
+          "bug": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 45.09,
+      "error": "",
+      "findings": [
+        {
+          "file": "src/renderer2d.rs",
+          "line_start": 147,
+          "line_end": 147,
+          "severity": "high",
+          "category": "bug",
+          "title": "Mauvais paramètre `count` pour le draw call utilisant index buffer",
+          "justification": "La fonction push_quad ajoute 6 indices par quad (indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3])). Avec N quads, on a 4*N vertices et 6*N indices. Le draw call utilise maintenant `self.verts.len() as i32` (4*N) comme count, alors que l'index buffer nécessite un compteur basé sur les indices. Cela causera soit une absence de rendu (trop peu de primitives dessinées), soit un plantage/builing (tentative de dessiner des index hors limite). La version précédente avec `self.indices.len() as i32` était correcte car elle utilisait le nombre réel d'indices dans le buffer.",
+          "suggestion": "Revenez à utiliser `self.indices.len() as i32` comme deuxième paramètre de draw call. Le nombre de primitives (triangles) dans un index buffer est représenté par le nombre d'indices.",
+          "confidence": 0.95
+        }
+      ]
+    },
+    {
+      "id": "tiny2d-leurre",
+      "split": "dev",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 8.95,
+      "error": "",
+      "findings": []
+    },
+    {
+      "id": "tiny2d-leurre2",
+      "split": "test",
+      "score": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "by_category": {
+          "bug": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "test": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "perf": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "style": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "review_s": 10.73,
+      "error": "",
+      "findings": []
+    }
+  ]
+}
