@@ -1,0 +1,3120 @@
+{
+  "date": "2026-12-20",
+  "provider": "ollama",
+  "model": "qwen3.5:9b",
+  "judge_model": "inkling-2-mini",
+  "prompt_version": "2026-12-19",
+  "min_confidence": 0.6,
+  "quality": {
+    "cases": 27,
+    "reviewers": {
+      "tp": 19,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.95,
+      "recall": 0.905,
+      "f1": 0.927,
+      "by_category": {
+        "bug": {
+          "tp": 19,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.95,
+          "recall": 0.95,
+          "f1": 0.95
+        },
+        "test": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "perf": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "style": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "reviewers_plus_judge": {
+      "tp": 19,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.95,
+      "recall": 0.905,
+      "f1": 0.927,
+      "by_category": {
+        "bug": {
+          "tp": 19,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.95,
+          "recall": 0.95,
+          "f1": 0.95
+        },
+        "test": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "perf": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "style": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      }
+    },
+    "by_split": {
+      "dev": {
+        "cases": 12,
+        "reviewers": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.889,
+          "f1": 0.941,
+          "by_category": {
+            "bug": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.889,
+              "f1": 0.941
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.889,
+          "f1": 0.941,
+          "by_category": {
+            "bug": {
+              "tp": 8,
+              "fp": 0,
+              "fn": 1,
+              "precision": 1.0,
+              "recall": 0.889,
+              "f1": 0.941
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        }
+      },
+      "test": {
+        "cases": 15,
+        "reviewers": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.917,
+          "recall": 0.917,
+          "f1": 0.917,
+          "by_category": {
+            "bug": {
+              "tp": 11,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.917,
+              "recall": 1.0,
+              "f1": 0.957
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.917,
+          "recall": 0.917,
+          "f1": 0.917,
+          "by_category": {
+            "bug": {
+              "tp": 11,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.917,
+              "recall": 1.0,
+              "f1": 0.957
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        }
+      }
+    },
+    "tokens": [
+      43503,
+      4187
+    ],
+    "per_case": [
+      {
+        "id": "cjson-01",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 9.24,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "cJSON.c",
+            "line_start": 592,
+            "line_end": 592,
+            "severity": "medium",
+            "category": "bug",
+            "title": "Comparaison de doubles stricte introduisant des faux négatifs",
+            "justification": "La ligne modifiée change l'opérateur de comparaison de `<=` à `<`. L'ancienne logique (`fabs(a - b) <= maxVal * DBL_EPSILON`) permettait d'égaliser deux nombres flottants si leur différence était exactement égale au seuil d'erreur machine. Le nouveau code (`<`) rejette ces cas d'égalité exacte, ce qui peut entraîner des faux négatifs (retour `false` alors que les valeurs sont considérées comme équivalentes dans le contexte de la précision flottante).",
+            "suggestion": "Restaurer l'opérateur `<=` pour maintenir la tolérance aux erreurs d'arrondi standard en comparaison de doubles.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "cjson-02",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.03,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      },
+      {
+        "id": "cjson-03",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 13.83,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "cJSON.c",
+            "line_start": 1932,
+            "line_end": 1932,
+            "severity": "high",
+            "category": "bug",
+            "title": "Condition de boucle incorrecte provoquant un saut d'élément ou une erreur d'accès",
+            "justification": "La condition `index > 1` (ligne 1932) est plus restrictive que la version précédente `index > 0`. La boucle décrémente `index` à chaque itération. Si l'appelant passe `index = 1`, la boucle ne s'exécute pas avec la nouvelle condition, alors qu'elle devait s'exécuter une fois pour atteindre le dernier élément (ou l'élément cible selon la logique). Cela change le comportement de la fonction en ignorant le dernier élément du tableau dans certains cas d'utilisation.",
+            "suggestion": "Restaurer la condition originale `index > 0` pour garantir que la boucle s'exécute tant qu'il reste des éléments à parcourir avant l'élément cible.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "cjson-04",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 6.96,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "cJSON.c",
+            "line_start": 198,
+            "line_end": 198,
+            "severity": "high",
+            "category": "bug",
+            "title": "Allocation mémoire sous-dimensionnée entraînant un débordement de tampon (buffer overflow)",
+            "justification": "La ligne modifiée à la nouvelle ligne 198 utilise `strlen((const char*)string)` pour calculer le nombre d'octets nécessaires. La version précédente ajoutait artificiellement sizeof(\"\"), qui est égal à 0, mais cela suggère une intention de gérer un caractère nul ou une fin de chaîne manquante incorrectement. Cependant, la vraie erreur réside dans l'hypothèse implicite que `strlen` inclut le terminateur null pour les besoins d'allocation si on voulait copier *jusqu'à* et *y compris* ce dernier (ce qui est faux en C standard). Plus important : si cette ligne était destinée à allouer de la place pour un caractère supplémentaire, l'absence explicite de `+ 1` dans le nouveau code signifie que l'allocation ne contient pas d'espace pour le terminateur null. L'appel ultérieur (non montré mais implicite via 'copy') copiera probablement une chaîne nul-terminée ou sera utilisé comme tampon non sécurisé si la logique suivante suppose un espace supplémentaire.",
+            "suggestion": "Ajouter `+ 1` à l'expression pour allouer de la place au caractère null : `length = strlen((const char*)string) + 1;`. Cela garantit que le buffer est nul-terminé correctement après copie, évitant les débordements ou plantages lors des lectures ultérieures.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "cjson-05",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 11.76,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "cJSON.c",
+            "line_start": 512,
+            "line_end": 512,
+            "severity": "medium",
+            "category": "bug",
+            "title": "Calcul de la taille du tampon incorrect : omission de l'octet final",
+            "justification": "La ligne modifiée (512) change `needed += p->offset + 1;` en `needed += p->offset;`. Cela signifie que le calcul de la taille nécessaire (`needed`) ne compte plus l'octet final du tampon. Si ce tampon est alloué dynamiquement ou si la logique suivante suppose qu'il doit contenir N+1 octets (pour inclure le terminaison `\n` ou une fin de chaîne), cette modification introduit un débordement potentiel ou une allocation insuffisante, car l'octet final n'est plus comptabilisé dans `needed`. Le contexte montre que cette valeur est utilisée pour comparer avec `p->length` (513), ce qui suggère qu'une taille correcte doit inclure tous les octets utilisés.",
+            "suggestion": "Restaurer la ligne à `needed += p->offset + 1;` pour inclure l'octet final dans le calcul de la taille nécessaire.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "cjson-06",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 7.88,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "cJSON.c",
+            "line_start": 2284,
+            "line_end": 2284,
+            "severity": "high",
+            "category": "bug",
+            "title": "Déconnexion incorrecte du nœud précédent dans une liste chaînée",
+            "justification": "La ligne modifiée (2284) change l'affectation de `parent->child->prev` de `item->prev` à `item`. Dans le contexte d'un détachement (`else if (item->next == NULL)`), `item` est le dernier élément. Si la structure est une liste doublement chaînée, `item->prev` contient l'adresse du nœud précédent. En assignant `item` directement, on écrase le pointeur vers le nœud précédent avec le pointeur vers le nœud actuel (`item`). Cela brise la liaison arrière de la liste, rendant impossible la navigation vers les éléments précédents et potentiellement causant des fuites de mémoire ou des plantages lors d'une libération ultérieure.",
+            "suggestion": "Rétablir l'affectation originale : `parent->child->prev = item->prev;` pour correctement pointer vers le nœud précédent.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "cjson-07",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 974.01,
+        "tasks_failed": 0,
+        "warnings": [
+          "juge LLM indisponible (délai de 240s dépassé) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "cJSON.c",
+            "line_start": 537,
+            "line_end": 537,
+            "severity": "medium",
+            "category": "bug",
+            "title": "Croissance du tampon insuffisante risquant de provoquer une saturation de la mémoire",
+            "justification": "La ligne modifiée (537) change la logique de réallocation du tampon d'impression. L'ancien code multipliait la taille nécessaire par 2 (`newsize = needed * 2`), assurant une croissance exponentielle et évitant les allocations fréquentes. Le nouveau code assigne simplement `newsize = needed`, ce qui signifie que le tampon ne grandit que de la quantité exacte requise à l'instant T. Si la taille nécessaire augmente progressivement (ex: écriture d'une chaîne très longue), cela peut entraîner un nombre élevé d'appels à réallocation et, dans les cas extrêmes où la croissance est linéaire par rapport à la demande cumulative sans marge de sécurité, potentiellement une saturation de la mémoire ou des performances dégradées.",
+            "suggestion": "Restaurer la multiplication par 2 (ou utiliser un facteur de croissance constant > 1) pour assurer une allocation exponentielle et éviter les allocations fréquentes : `newsize = needed * 2;`.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "cjson-leurre",
+        "split": "dev",
+        "labels": 0,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.05,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      },
+      {
+        "id": "cjson-leurre2",
+        "split": "test",
+        "labels": 0,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.04,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      },
+      {
+        "id": "littlejs-01",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 5.08,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/engineMath.js",
+            "line_start": 109,
+            "line_end": 109,
+            "severity": "high",
+            "category": "bug",
+            "title": "La fonction `mod` a été simplifiée de manière incorrecte, brisant le support des nombres négatifs.",
+            "justification": "Le diff montre que la ligne 108 (ancienne version) contenait `return ((dividend % divisor) + divisor) % divisor;`, qui est l'implémentation standard pour obtenir un modulo positif en JavaScript (ex: -5 % 3 = 1). La nouvelle ligne 109 utilise simplement `return dividend % divisor;`. En JavaScript, le reste de la division conserve le signe du dividende (ex: -5 % 3 = -2), ce qui casse toute logique dépendant d'un modulo toujours positif.",
+            "suggestion": "Restaurer l'implémentation précédente : `return ((dividend % divisor) + divisor) % divisor;` ou utiliser une implémentation équivalente comme `((a % b) + b) % b`.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "littlejs-02",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 4.28,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/engineUtilities.js",
+            "line_start": 117,
+            "line_end": 117,
+            "severity": "medium",
+            "category": "bug",
+            "title": "Condition de formatage des secondes incorrecte pour les valeurs exactes de 10",
+            "justification": "La ligne modifiée change la condition de `t%60<10` à `t%60<=10`. L'ancienne logique ajoutait un zéro avant les secondes uniquement si elles étaient strictement inférieures à 10. Cela entraînait un affichage incorrect (ex: '5:9' au lieu de '5:09') lorsque la valeur des secondes était exactement 10, car `10 < 10` est faux. La nouvelle logique corrige ce cas en ajoutant le zéro pour les valeurs <= 10.",
+            "suggestion": null,
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "littlejs-03",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 23.96,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/engineMath.js",
+            "line_start": 126,
+            "line_end": 126,
+            "severity": "high",
+            "category": "bug",
+            "title": "Modification accidentelle de la variable `valueB` dans l'expression ternaire",
+            "justification": "La ligne modifiée (126) change le code de `{ return (valueB-=valueA) ? clamp((value-valueA)/valueB) : 0; }` à `{ return (valueB-=valueA) ? (value-valueA)/valueB : 0; }`. L'opérateur d'affectation `-=` modifie la valeur de `valueB` avant l'évaluation de la condition. Si `valueB - valueA` est non nul, le code utilise ensuite cette nouvelle valeur de `valueB` (qui est maintenant `valueB - valueA`) pour diviser `(value-valueA)`. Cela revient à calculer `(value-valueA)/(valueB-valueA)`, ce qui annule l'effet du dénominateur original et introduit une erreur de logique mathématique. De plus, la suppression de l'appel à `clamp` (qui était présent dans la version précédente) signifie que le résultat n'est plus garanti entre 0 et 1, ce qui casse le contrat de la fonction.",
+            "suggestion": "Restaurer la ligne originale : `{ return (valueB-=valueA) ? clamp((value-valueA)/valueB) : 0; }` pour corriger la logique mathématique et rétablir le clamping.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "littlejs-04",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 8.81,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": [
+          {
+            "file": "src/engineMath.js",
+            "line_start": 226,
+            "line_end": 226,
+            "severity": "high",
+            "category": "bug",
+            "title": "Erreur de concaténation des dimensions Y dans la détection de collision",
+            "justification": "La ligne modifiée à la ligne 226 change `const sy = sizeA.y + sizeB.y;` en `const sy = sizeA.y + sizeB.x;`. Cela additionne la hauteur (Y) de la première boîte avec la largeur (X) de la seconde, ce qui rend le test de recouvrement incorrect pour des boîtes non carrées.",
+            "suggestion": "const sy = sizeA.y + sizeB.y;",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "littlejs-05",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 11.24,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/engineMath.js",
+            "line_start": 288,
+            "line_end": 288,
+            "severity": "high",
+            "category": "bug",
+            "title": "Calcul incorrect du rayon pour la détection de collision cercle-cercle",
+            "justification": "La ligne modifiée change `const r = radiusA + radiusB;` en `const r = radiusA - radiusB;`. Pour détecter si deux cercles se chevauchent, la distance entre leurs centres doit être comparée à la somme de leurs rayons (rayon total). Utiliser la différence des rayons rend la fonction incorrecte pour tous les cas où le rayon B est plus petit que le rayon A (ou égal), car elle calcule une distance seuil négative ou inférieure au vrai rayon, provoquant des collisions fausses.",
+            "suggestion": "Remettre `const r = radiusA + radiusB;`.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "littlejs-06",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 4.7,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/engineMath.js",
+            "line_start": 859,
+            "line_end": 859,
+            "severity": "high",
+            "category": "bug",
+            "title": "Division par zéro possible dans clampLength",
+            "justification": "La ligne modifiée (859) effectue `this.scale(l/length)`. Si l'argument `length` est 0, cela provoque une division par zéro. De plus, si le vecteur a une longueur `l` de 0 et que `length` est non nul, la condition `l > length` est fausse (0 > n'est pas > quelque chose), donc on retourne un copy(), ce qui est correct. Cependant, si `length` est 0 et `l` est positif, on divise par zéro. Le comportement attendu pour une limitation de longueur à 0 est probablement de retourner le vecteur nul ou de gérer ce cas, mais la division actuelle plante.",
+            "suggestion": "Ajouter une vérification : `return l > length ? this.scale(length/l) : this.copy();` devrait être `return l > length ? this.scale(length/l) : this.copy();` -> Correction : `return l > length ? this.scale(length/l) : this.copy();` n'est pas la correction. La correction est de vérifier si `length === 0`. Si oui, on peut retourner un vecteur nul ou gérer le cas. Une correction simple serait : `return l > length ? this.scale(length/l) : this.copy();` -> Non, la ligne originale était `this.scale(length/l)` (ce qui est correct pour réduire). Le problème est si `length` est 0. La correction devrait être : `return l > length && length !== 0 ? this.scale(length/l) : this.copy();` ou gérer le cas `length === 0` explicitement.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "littlejs-07",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 11.24,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/engineMath.js",
+            "line_start": 559,
+            "line_end": 559,
+            "severity": "high",
+            "category": "bug",
+            "title": "L'indexation de l'élément est incorrecte pour les listes à un seul élément",
+            "justification": "La ligne modifiée (559) change la formule d'indexation de `value * list.length` à `value * (list.length - 1)`. Dans le code original, si `list.length` est 1 et que `value` est 0.5, l'index calculé était `0 * 1 | 0 = 0`, ce qui retourne bien l'unique élément. Avec la nouvelle formule, l'index devient `0.5 * (1 - 1) | 0 = 0`. Bien que cela fonctionne ici, le problème survient si la logique sous-jacente suppose une distribution uniforme sur `length` intervalles ou si `value` peut être légèrement supérieur à 1 (ce qui est possible avec `Math.random()`). Plus critique : si l'intention était de mapper `[0, 1)` sur les indices `[0, length-1]`, la formule originale `value * list.length` mappe `[0, 1)` sur `[0, length)`, ce qui inclut l'index `length-1`. La nouvelle formule `value * (list.length - 1)` mappe `[0, 1)` sur `[0, length-2]`, rendant l'élément à l'index `length-1` inaccessible sauf si `value` est exactement 1 (ce qui n'est pas inclus dans `[0, 1)`). Par exemple, avec une liste de 3 éléments et `value=0.99`, la formule originale donne index 2 (le dernier), tandis que la nouvelle donne index 1 (le deuxième à partir du début), manquant le dernier élément.",
+            "suggestion": "Retourner à la ligne d'origine : `return list[value * list.length | 0];` pour assurer une distribution uniforme sur tous les éléments de la liste.",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "littlejs-leurre",
+        "split": "dev",
+        "labels": 0,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.03,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      },
+      {
+        "id": "littlejs-leurre2",
+        "split": "test",
+        "labels": 0,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.02,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      },
+      {
+        "id": "tiny2d-01",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 4.11,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/input.rs",
+            "line_start": 59,
+            "line_end": 59,
+            "severity": "high",
+            "category": "bug",
+            "title": "La méthode `key_pressed` retourne incorrectement l'état de la touche maintenue au lieu du moment de la pression",
+            "justification": "Dans le diff (ligne 59), la ligne a été modifiée de `self.pressed.contains(&key)` à `self.down.contains(&key)`. La logique actuelle fait que `key_pressed` retourne vrai tant que la touche est maintenue (`down`), ce qui contredit son nom sémantique. Elle devrait retourner vrai uniquement lors du premier événement de pression, stocké dans `self.pressed`, avant d'être vidé par `end_frame`.",
+            "suggestion": "Remettre la ligne à `self.pressed.contains(&key)` pour qu'elle corresponde au comportement attendu d'un état 'pressé' (momentané) et non 'maintenu'.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-02",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 4.04,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/input.rs",
+            "line_start": 26,
+            "line_end": 26,
+            "severity": "high",
+            "category": "bug",
+            "title": "L'état des touches relâchées est perdu à la fin de chaque frame",
+            "justification": "La ligne `self.released.clear();` a été supprimée dans la méthode `end_frame`. Or, la structure de données contient un champ `released: HashSet<mq::KeyCode>` et une méthode publique `key_released` qui y accède. Sans le nettoyage explicite de cet ensemble à chaque appel de `end_frame`, les touches relâchées s'accumulent indéfiniment, rendant la logique d'état incorrecte.",
+            "suggestion": "Rétablir la ligne `self.released.clear();` dans la méthode `end_frame`.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-03",
+        "split": "dev",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 308.67,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/time.rs",
+            "line_start": 33,
+            "line_end": 33,
+            "severity": "medium",
+            "category": "bug",
+            "title": "Perte de précision due à l'arrondi prématuré",
+            "justification": "La ligne modifiée change `.as_secs_f64()` en `.as_millis() as f64`. `SystemTime::now().duration_since(...).as_secs_f64()` retourne une valeur en secondes avec une précision de microseconde (f64). L'utilisation de `.as_millis()` tronque la précision à l'échelle des millisecondes avant de convertir en f64. Cela introduit une erreur d'arrondi systématique de plusieurs centaines de nanosecondes, ce qui peut fausser le calcul de `dt` (delta temps) pour les applications nécessitant une haute précision.",
+            "suggestion": "Restez sur `.as_secs_f64()` ou utilisez `.as_nanos() as f64 / 1_000_000_000.` si la résolution en millisecondes est impérante mais que la conversion doit être explicite (bien que `as_secs_f64` soit généralement préférable pour la précision).",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-04",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 6.86,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/renderer2d.rs",
+            "line_start": 20,
+            "line_end": 20,
+            "severity": "high",
+            "category": "bug",
+            "title": "La hauteur de la caméra est incorrectement utilisée pour la limite supérieure (t)",
+            "justification": "Dans le diff, la ligne 20 change `let t = height * 0.5;` en `let t = width * 0.5;`. Or, dans une projection orthographique centrée, `t` doit correspondre à la moitié de la hauteur (axe Y), pas de la largeur. Le code actuel utilise la largeur pour définir la borne supérieure en Y, ce qui étire ou écrase l'image selon le rapport d'aspect.",
+            "suggestion": "Restaurer `let t = height * 0.5;`.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-05",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 29.61,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/renderer2d.rs",
+            "line_start": 224,
+            "line_end": 224,
+            "severity": "high",
+            "category": "bug",
+            "title": "Indice de triangle incorrect pour le second triangle du quad",
+            "justification": "La modification change l'indice du premier sommet du second triangle. Avant : `[base, base + 1, base + 2, base, base + 2, base + 3]`. Après : `[base, base + 1, base + 2, base + 1, base + 2, base + 3]`. Le premier sommet du second triangle est `base` (le coin inférieur gauche), mais les sommets sont définis dans l'ordre [BL, BR, TL]. Pour dessiner le triangle BL-BR-TL correctement avec un indice unique, il faut utiliser `base + 1` (BR) comme premier sommet de ce triangle, pas `base`. Le code actuel utilise `base`, ce qui crée un triangle reliant BL, BR et TL via une diagonale incorrecte ou un triangle vide selon l'ordre des sommets attendus par le pipeline.",
+            "suggestion": "Restaurer la ligne originale : `.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);` pour dessiner correctement les deux triangles du quad (BL-BR-TL et BL-TL-TR).",
+            "confidence": 0.95
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-06",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 9.11,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/math.rs",
+            "line_start": 31,
+            "line_end": 31,
+            "severity": "high",
+            "category": "bug",
+            "title": "La composante alpha est ignorée au profit de la composante bleue",
+            "justification": "Dans le diff, la ligne `- a as f32 / 255.0,` (qui convertissait correctement l'argument `a`) a été remplacée par `+ b as f32 / 255.0,`. Cela signifie que la fonction `from_rgba` utilise maintenant la valeur de `b` pour la quatrième composante du vecteur couleur au lieu de `a`, rendant le paramètre d'opacité (`a`) inutile et incorrect.",
+            "suggestion": "Remettre la ligne `- a as f32 / 255.0,` dans le diff pour que la fonction utilise bien l'argument `a` comme composante alpha.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-07",
+        "split": "test",
+        "labels": 1,
+        "raw_findings": 1,
+        "final_findings": 1,
+        "reviewers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "by_category": {
+            "bug": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 6.07,
+        "tasks_failed": 0,
+        "warnings": [
+          "réponse du juge invalide (clé 'verdicts' absente) : confiances d'origine gardées"
+        ],
+        "findings": [
+          {
+            "file": "src/renderer2d.rs",
+            "line_start": 147,
+            "line_end": 147,
+            "severity": "high",
+            "category": "bug",
+            "title": "Le nombre d'indices transmis au draw call est incorrect",
+            "justification": "La ligne modifiée passe de `self.indices.len()` à `self.verts.len()`. Dans un rendu indexé, le deuxième argument de `ctx.draw` doit être le nombre total d'indices dans le buffer d'indexation (`self.indices`). Utiliser la longueur des vertices (`self.verts`) est incorrect car il y a généralement 3 indices par vertex (pour un triangle) ou plus, ce qui signifie que `verts.len()` sera soit trop petit (ne dessinant qu'une fraction du mesh), soit totalement incohérent avec le buffer d'indexation.",
+            "suggestion": "Remettre la valeur originale : `ctx.draw(0, self.indices.len() as i32, 1);`.",
+            "confidence": 1.0
+          }
+        ]
+      },
+      {
+        "id": "tiny2d-leurre",
+        "split": "dev",
+        "labels": 0,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.01,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      },
+      {
+        "id": "tiny2d-leurre2",
+        "split": "test",
+        "labels": 0,
+        "raw_findings": 0,
+        "final_findings": 0,
+        "reviewers": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "reviewers_plus_judge": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "by_category": {
+            "bug": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "test": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "perf": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "style": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "review_s": 0.01,
+        "tasks_failed": 0,
+        "warnings": [],
+        "findings": []
+      }
+    ]
+  }
+}
