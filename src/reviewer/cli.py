@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import AsyncExitStack
 from pathlib import Path
 from typing import Annotated, cast
 
@@ -17,6 +18,7 @@ from .mock import heuristic_llm
 from .models import ReviewReport
 from .pipeline import review
 from .report import github_comments, render_terminal, write_outputs
+from .tools import mcp_code_tools
 
 app = typer.Typer(add_completion=False, help="Revue de code agentique d'une pull request GitHub.")
 console = Console()
@@ -84,6 +86,13 @@ def main(
             help="filtre : le juge peut rejeter ; moyenne : confiance = moyenne relecteur/juge"
         ),
     ] = "filtre",
+    mcp_tools: Annotated[
+        bool,
+        typer.Option(
+            "--mcp-tools/--no-mcp-tools",
+            help="Mode local : outils des reviewers via le serveur MCP outils-de-code",
+        ),
+    ] = False,
     timeout: Annotated[
         float, typer.Option(min=1.0, help="Délai maximal par appel LLM, en secondes")
     ] = 180.0,
@@ -115,6 +124,8 @@ def main(
             raise typer.BadParameter(str(exc)) from exc
     else:
         raise typer.BadParameter("donner une URL de PR, ou --diff et --repo")
+    if mcp_tools and repo is None:
+        raise typer.BadParameter("--mcp-tools exige le mode local (--diff et --repo)")
     if judge_mode not in ("filtre", "moyenne"):
         raise typer.BadParameter("--judge-mode doit valoir 'filtre' ou 'moyenne'")
     if post and not isinstance(source, GitHubSource):
@@ -141,6 +152,7 @@ def main(
             timeout,
             judge_context,
             cast(JudgeMode, judge_mode),
+            repo if mcp_tools else None,
         )
     )
     render_terminal(report, console)
@@ -167,19 +179,23 @@ async def _run(
     timeout: float = 180.0,
     judge_context: bool = False,
     judge_mode: JudgeMode = "filtre",
+    mcp_root: Path | None = None,
 ) -> ReviewReport:
     try:
-        return await review(
-            source,
-            llm,
-            concurrency=concurrency,
-            min_confidence=min_confidence,
-            use_judge_llm=use_judge_llm,
-            judge_llm=judge,
-            timeout=timeout,
-            judge_context=judge_context,
-            judge_mode=judge_mode,
-        )
+        async with AsyncExitStack() as stack:
+            tools = await stack.enter_async_context(mcp_code_tools(mcp_root)) if mcp_root else None
+            return await review(
+                source,
+                llm,
+                concurrency=concurrency,
+                min_confidence=min_confidence,
+                use_judge_llm=use_judge_llm,
+                judge_llm=judge,
+                timeout=timeout,
+                judge_context=judge_context,
+                judge_mode=judge_mode,
+                tools=tools,
+            )
     finally:
         if isinstance(source, GitHubSource):
             await source.client.aclose()

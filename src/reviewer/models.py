@@ -52,9 +52,12 @@ class ReviewerOutput(BaseModel):
 
 
 class ToolCall(BaseModel):
-    name: Literal["read_file", "search_repo"]
+    name: str
     path: str | None = None
     query: str | None = None
+    symbol: str | None = None
+    start_line: int | None = None
+    end_line: int | None = None
 
 
 class Hunk(BaseModel):
@@ -180,21 +183,36 @@ ReviewerOutput.model_rebuild()
 # puissent être contraints dessus par Ollama.
 _SEVERITIES = ["high", "medium", "low"]
 _CATEGORIES = ["bug", "style", "test", "perf"]
-REVIEWER_OUTPUT_SCHEMA: dict[str, object] = {
-    "type": "object",
-    "properties": {
+BUILTIN_TOOL_NAMES = ("read_file", "search_repo")
+
+
+def reviewer_output_schema(tool_names: tuple[str, ...] = BUILTIN_TOOL_NAMES) -> dict[str, object]:
+    """Schéma de sortie du reviewer ; les outils MCP ajoutent leurs noms et paramètres."""
+    call_props: dict[str, object] = {
+        "name": {"type": "string", "enum": list(tool_names)},
+        "path": {"type": ["string", "null"]},
+        "query": {"type": ["string", "null"]},
+    }
+    if tool_names != BUILTIN_TOOL_NAMES:
+        call_props |= {
+            "symbol": {"type": ["string", "null"]},
+            "start_line": {"type": ["integer", "null"]},
+            "end_line": {"type": ["integer", "null"]},
+        }
+    schema = dict(_REVIEWER_SCHEMA_BASE)
+    schema["properties"] = {
         "tool_calls": {
             "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "enum": ["read_file", "search_repo"]},
-                    "path": {"type": ["string", "null"]},
-                    "query": {"type": ["string", "null"]},
-                },
-                "required": ["name"],
-            },
+            "items": {"type": "object", "properties": call_props, "required": ["name"]},
         },
+        **_REVIEWER_SCHEMA_BASE["properties"],  # type: ignore[dict-item]
+    }
+    return schema
+
+
+_REVIEWER_SCHEMA_BASE: dict[str, object] = {
+    "type": "object",
+    "properties": {
         "findings": {
             "type": "array",
             "items": {
@@ -224,6 +242,7 @@ REVIEWER_OUTPUT_SCHEMA: dict[str, object] = {
     },
     "required": ["tool_calls", "findings"],
 }
+REVIEWER_OUTPUT_SCHEMA = reviewer_output_schema()
 JUDGE_OUTPUT_SCHEMA: dict[str, object] = {
     "type": "object",
     "properties": {

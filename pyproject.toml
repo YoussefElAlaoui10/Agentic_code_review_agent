@@ -19,6 +19,7 @@ openai = ["openai>=1.40"]
 [project.scripts]
 review = "reviewer.cli:app"
 review-mcp = "reviewer.mcp_server:main"
+review-tools-mcp = "reviewer.mcp_tools:main"
 
 [dependency-groups]
 dev = [

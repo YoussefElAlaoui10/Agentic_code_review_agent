@@ -10,6 +10,7 @@ from .judge import JudgeMode, judge
 from .llm import LLMClient
 from .models import ReviewReport, Stats, Timings
 from .orchestrator import plan_review, run_reviewers
+from .tools import Toolbox
 
 
 async def review(
@@ -24,13 +25,14 @@ async def review(
     timeout: float = 180.0,
     judge_context: bool = False,
     judge_mode: JudgeMode = "filtre",
+    tools: Toolbox | None = None,
 ) -> ReviewReport:
     t0 = time.perf_counter()
     plan = await plan_review(source, max_chunk_tokens=max_chunk_tokens)
     t_fetch = time.perf_counter() - t0
 
     run = await run_reviewers(
-        plan.tasks, plan.pr, llm, source, concurrency=concurrency, timeout=timeout
+        plan.tasks, plan.pr, llm, source, concurrency=concurrency, timeout=timeout, tools=tools
     )
     t_review = time.perf_counter() - t0 - t_fetch
 

@@ -27,7 +27,15 @@ from .llm import (
     call_with_retries,
     response_schema,
 )
-from .models import REVIEWER_OUTPUT_SCHEMA, Finding, PRInfo, ReviewTask, ToolCall
+from .models import (
+    REVIEWER_OUTPUT_SCHEMA,
+    Finding,
+    PRInfo,
+    ReviewTask,
+    ToolCall,
+    reviewer_output_schema,
+)
+from .tools import Toolbox
 
 log = logging.getLogger(__name__)
 
@@ -156,10 +164,20 @@ def parse_reviewer_output(text: str) -> ParsedOutput:
     return ParsedOutput(calls, findings, invalid)
 
 
-async def run_tools(calls: Sequence[ToolCall], source: RepoSource) -> str:
+async def run_tools(
+    calls: Sequence[ToolCall], source: RepoSource, tools: Toolbox | None = None
+) -> str:
     out: list[str] = []
     for call in calls[:3]:
-        if call.name == "read_file" and call.path:
+        if tools is not None:
+            args = ", ".join(
+                f"{k}={v}"
+                for k in ("path", "query", "symbol", "start_line", "end_line")
+                if (v := getattr(call, k)) is not None
+            )
+            body = clip(await tools.call(call), MAX_TOOL_OUTPUT_CHARS, "résultat")
+            out.append(f"{call.name}({args}) :\n{fence(body)}")
+        elif call.name == "read_file" and call.path:
             text = await source.read_file(call.path)
             body = (
                 clip(text, MAX_TOOL_OUTPUT_CHARS, "fichier")
@@ -202,10 +220,16 @@ async def review_task(
     timeout: float = 180.0,
     max_retries: int = 3,
     sleep: Sleep | None = None,
+    tools: Toolbox | None = None,
 ) -> ReviewOutcome:
     """Revoit un morceau : boucle bornée (outils → réponse finale), JSON validé."""
     system = load_prompt("reviewer")
-    messages: list[LLMMessage] = [{"role": "user", "content": build_user_message(task, pr)}]
+    schema = REVIEWER_OUTPUT_SCHEMA
+    note = ""
+    if tools is not None:
+        schema = reviewer_output_schema(tools.names)
+        note = "\n\n" + tools.prompt_note()
+    messages: list[LLMMessage] = [{"role": "user", "content": build_user_message(task, pr) + note}]
     outcome = ReviewOutcome()
     label = f"{task.chunk.file}#{task.chunk.index + 1}"
     repaired = False
@@ -216,7 +240,7 @@ async def review_task(
     reduced = False
     while True:
         try:
-            with response_schema(REVIEWER_OUTPUT_SCHEMA):
+            with response_schema(schema):
                 result = await call_with_retries(llm, system, messages, **kwargs)
         except LLMContextError:
             # Fenêtre trop petite (modèle local) : un seul repli, avec le diff seul.
@@ -237,7 +261,7 @@ async def review_task(
                     ],
                 }
             )
-            messages = [{"role": "user", "content": build_user_message(lite, pr)}]
+            messages = [{"role": "user", "content": build_user_message(lite, pr) + note}]
             continue
         outcome.llm_calls += 1
         outcome.input_tokens += result.input_tokens
@@ -261,7 +285,7 @@ async def review_task(
             outcome.warnings.append(f"{label} : {parsed.invalid} élément(s) invalide(s) ignoré(s)")
         if parsed.tool_calls and tool_rounds < max_iterations:
             tool_rounds += 1
-            results = await run_tools(parsed.tool_calls, source)
+            results = await run_tools(parsed.tool_calls, source, tools)
             note = (
                 ""
                 if tool_rounds < max_iterations

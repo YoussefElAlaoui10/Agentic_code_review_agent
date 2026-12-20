@@ -26,6 +26,7 @@ from .fetch import DEFAULT_SKIP_GLOBS, RepoSource, filter_files
 from .llm import LLMClient, Sleep
 from .models import ChangedFile, Finding, PRInfo, ReviewTask, SkippedFile, TaskTiming
 from .reviewer import review_task
+from .tools import Toolbox
 
 log = logging.getLogger(__name__)
 
@@ -187,6 +188,7 @@ async def run_reviewers(
     timeout: float = 180.0,
     max_retries: int = 3,
     sleep: Sleep | None = None,
+    tools: Toolbox | None = None,
 ) -> ReviewRun:
     """Lance un reviewer par tâche, au plus ``concurrency`` à la fois."""
     if concurrency < 1:
@@ -205,7 +207,14 @@ async def run_reviewers(
             start = time.perf_counter() - t0
             try:
                 outcome = await review_task(
-                    task, pr, llm, source, timeout=timeout, max_retries=max_retries, sleep=sleep
+                    task,
+                    pr,
+                    llm,
+                    source,
+                    timeout=timeout,
+                    max_retries=max_retries,
+                    sleep=sleep,
+                    tools=tools,
                 )
             except Exception as exc:  # une tâche en échec ne doit pas tout arrêter
                 end = time.perf_counter() - t0
