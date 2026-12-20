@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre3",
+  "kind": "injected",
+  "split": "dev",
+  "target": "tiny2d",
+  "title": "Réordonne les deux triangles d'un quad",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": ".extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);",
+      "replace": ".extend_from_slice(&[base, base + 2, base + 3, base, base + 1, base + 2]);"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Les deux mêmes triangles (0,1,2) et (0,2,3), même sens de parcours (anti-horaire) : seul l'ordre change."
+}

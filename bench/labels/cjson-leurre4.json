@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre4",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "Indentation : boucle décroissante dans print_object",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "for (i = 0; i < output_buffer->depth; i++)",
+      "replace": "for (i = output_buffer->depth; i > 0; i--)"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Le corps n'utilise pas i : même nombre de tabulations écrites (depth)."
+}

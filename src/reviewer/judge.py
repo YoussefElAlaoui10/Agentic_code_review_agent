@@ -6,6 +6,12 @@
    rejet motivé des constats faux ; en cas d'échec, les confiances d'origine sont gardées ;
 3. filtre ``confidence < min_confidence`` puis tri (sévérité, puis confiance).
 
+Deux options (désactivées par défaut) :
+- ``files`` : le juge reçoit aussi un extrait numéroté de la nouvelle version de chaque
+  fichier autour des constats (le relecteur avait le fichier ; le juge n'avait que le diff) ;
+- ``mode="moyenne"`` : le verdict ne supprime plus directement ; la confiance finale est la
+  moyenne relecteur/juge, puis le seuil s'applique (un rejet coûte moins cher).
+
 Chaque rejet est expliqué dans ``dropped`` (constat + motif).
 """
 
@@ -35,6 +41,10 @@ log = logging.getLogger(__name__)
 
 SIMILARITY_THRESHOLD = 0.5
 LINE_TOLERANCE = 3
+CONTEXT_RADIUS = 40
+MAX_CONTEXT_CHARS = 12_000
+
+JudgeMode = Literal["filtre", "moyenne"]
 
 
 def _span(f: Finding) -> tuple[int, int] | None:
@@ -95,7 +105,34 @@ def on_changed_lines(f: Finding, patch: str | None, tolerance: int = LINE_TOLERA
     return any(start - tolerance <= n <= end + tolerance for n in lines)
 
 
-def build_judge_message(findings: Sequence[Finding], patches: Mapping[str, str]) -> str:
+def excerpt_around(
+    content: str, spans: Sequence[tuple[int, int]], radius: int = CONTEXT_RADIUS
+) -> str:
+    """Lignes numérotées autour de chaque intervalle (fusionnés s'ils se touchent)."""
+    lines = content.splitlines()
+    if not lines:
+        return ""
+    if not spans:
+        spans = [(1, len(lines))]
+    merged: list[tuple[int, int]] = []
+    for a, b in sorted((max(1, s - radius), min(len(lines), e + radius)) for s, e in spans):
+        if merged and a <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        elif a <= b:
+            merged.append((a, b))
+    out: list[str] = []
+    for a, b in merged:
+        if out:
+            out.append("   ...")
+        out += [f"{n:>5} | {lines[n - 1]}" for n in range(a, b + 1)]
+    return "\n".join(out)
+
+
+def build_judge_message(
+    findings: Sequence[Finding],
+    patches: Mapping[str, str],
+    files: Mapping[str, str] | None = None,
+) -> str:
     items = [
         {
             "id": i,
@@ -110,6 +147,12 @@ def build_judge_message(findings: Sequence[Finding], patches: Mapping[str, str])
             parts += [
                 f"Diff annoté de {path} :",
                 fence(clip(annotate_patch(patches[path]), 30_000, "diff")),
+            ]
+        if files and path in files:
+            spans = [s for f in findings if f.file == path and (s := _span(f)) is not None]
+            parts += [
+                f"Extrait de {path} (nouvelle version, numéros de ligne) :",
+                fence(clip(excerpt_around(files[path], spans), MAX_CONTEXT_CHARS, "extrait")),
             ]
     parts.append("Réponds uniquement avec l'objet JSON demandé (un verdict par id).")
     return "\n\n".join(parts)
@@ -149,11 +192,14 @@ async def rescore(
     result: JudgeResult,
     *,
     timeout: float = 240.0,
+    files: Mapping[str, str] | None = None,
+    mode: JudgeMode = "filtre",
+    min_confidence: float = 0.6,
 ) -> list[Finding]:
     """Applique les verdicts du juge LLM ; renvoie les constats gardés (confiance mise à jour)."""
     system = load_prompt("judge")
     messages: list[LLMMessage] = [
-        {"role": "user", "content": build_judge_message(findings, patches)}
+        {"role": "user", "content": build_judge_message(findings, patches, files)}
     ]
     verdicts: dict[int, Verdict] | None = None
     for attempt in range(2):
@@ -192,10 +238,24 @@ async def rescore(
             result.warnings.append(f"pas de verdict pour « {f.title} » : confiance d'origine")
             kept.append(f)
             continue
+        confidence = v.confidence
+        if mode == "moyenne":
+            confidence = round((f.confidence + v.confidence) / 2, 3)
         updated = f.model_copy(
-            update={"confidence": v.confidence, "severity": v.severity or f.severity}
+            update={"confidence": confidence, "severity": v.severity or f.severity}
         )
-        if not v.keep:
+        if mode == "moyenne":
+            if confidence < min_confidence:
+                result.dropped.append(
+                    DroppedFinding(
+                        finding=updated,
+                        reason=f"moyenne relecteur/juge {confidence:.2f} < seuil "
+                        f"{min_confidence:.2f} (juge : {v.reason})",
+                    )
+                )
+            else:
+                kept.append(updated)
+        elif not v.keep:
             result.dropped.append(
                 DroppedFinding(finding=updated, reason=f"rejeté par le juge : {v.reason}")
             )
@@ -211,13 +271,24 @@ async def judge(
     *,
     min_confidence: float = 0.6,
     timeout: float = 240.0,
+    files: Mapping[str, str] | None = None,
+    mode: JudgeMode = "filtre",
 ) -> JudgeResult:
     """Chaîne complète du juge. Sans ``llm``, seuls la fusion et le filtre s'appliquent."""
     result = JudgeResult()
     unique, dups = dedupe(findings)
     result.dropped.extend(dups)
     if llm is not None and unique:
-        unique = await rescore(unique, patches, llm, result, timeout=timeout)
+        unique = await rescore(
+            unique,
+            patches,
+            llm,
+            result,
+            timeout=timeout,
+            files=files,
+            mode=mode,
+            min_confidence=min_confidence,
+        )
     for f in unique:
         if f.confidence < min_confidence:
             result.dropped.append(

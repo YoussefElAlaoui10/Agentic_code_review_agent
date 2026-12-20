@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre4",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "Caméra centrée : bornes gauche et basse dérivées des bornes opposées",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": "        let l = -width * 0.5;\n        let r = width * 0.5;\n        let b = -height * 0.5;\n        let t = height * 0.5;",
+      "replace": "        let r = width * 0.5;\n        let l = -r;\n        let t = height * 0.5;\n        let b = -t;"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). l = -r et b = -t : mêmes valeurs qu'avant."
+}

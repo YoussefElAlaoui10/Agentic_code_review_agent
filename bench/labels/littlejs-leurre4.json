@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre4",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "Boucle explicite sur les 4 coins du rectangle en dégradé",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineDraw.js",
+      "find": "for (let i=4; i--;)",
+      "replace": "for (let i=3; i>=0; --i)"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Même suite d'indices 3, 2, 1, 0, dans le même ordre."
+}

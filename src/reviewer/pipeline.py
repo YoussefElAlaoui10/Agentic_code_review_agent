@@ -6,7 +6,7 @@ import time
 
 from . import PROMPT_VERSION
 from .fetch import RepoSource
-from .judge import judge
+from .judge import JudgeMode, judge
 from .llm import LLMClient
 from .models import ReviewReport, Stats, Timings
 from .orchestrator import plan_review, run_reviewers
@@ -22,6 +22,8 @@ async def review(
     judge_llm: LLMClient | None = None,
     max_chunk_tokens: int = 6000,
     timeout: float = 180.0,
+    judge_context: bool = False,
+    judge_mode: JudgeMode = "filtre",
 ) -> ReviewReport:
     t0 = time.perf_counter()
     plan = await plan_review(source, max_chunk_tokens=max_chunk_tokens)
@@ -38,12 +40,20 @@ async def review(
             filter(None, [patches.get(task.chunk.file), task.chunk.patch])
         )
     judge_client = (judge_llm or llm) if use_judge_llm else None
+    files: dict[str, str] = {}
+    if judge_client is not None and judge_context:
+        for path in sorted({f.file for f in run.findings}):
+            content = await source.read_file(path)
+            if content is not None:
+                files[path] = content
     j = await judge(
         run.findings,
         patches,
         judge_client,
         min_confidence=min_confidence,
         timeout=max(timeout, 240.0),
+        files=files or None,
+        mode=judge_mode,
     )
     total = time.perf_counter() - t0
 

@@ -10,7 +10,7 @@ from typing import Any
 from rich.console import Console
 
 from reviewer.fetch import LocalSource
-from reviewer.judge import dedupe, judge, on_changed_lines
+from reviewer.judge import build_judge_message, dedupe, excerpt_around, judge, on_changed_lines
 from reviewer.llm import LLMError, LLMMessage, LLMResult, MockLLM
 from reviewer.models import Finding, ReviewReport
 from reviewer.pipeline import review
@@ -92,6 +92,31 @@ async def test_judge_llm_lowering_confidence_drops_below_threshold() -> None:
     llm = judge_llm([{"id": 0, "keep": True, "confidence": 0.3, "reason": "douteux"}])
     res = await judge([F()], {}, llm, min_confidence=0.6)
     assert res.findings == [] and "seuil" in res.dropped[0].reason
+
+
+def test_excerpt_around_merges_and_numbers() -> None:
+    content = "\n".join(f"l{i}" for i in range(1, 101))
+    lines = excerpt_around(content, [(10, 10), (14, 15), (90, 90)], radius=2).splitlines()
+    assert lines[0] == "    8 | l8" and lines[-1] == "   92 | l92"
+    assert lines.count("   ...") == 1 and not any(" 50 |" in x for x in lines)
+
+
+def test_judge_message_includes_excerpt_only_when_files_given() -> None:
+    files = {"a.py": "\n".join(f"x{i}" for i in range(1, 21))}
+    msg = build_judge_message([F()], {"a.py": PATCH}, files)
+    assert "Extrait de a.py" in msg and "   11 | x11" in msg
+    assert "Extrait" not in build_judge_message([F()], {"a.py": PATCH})
+
+
+async def test_judge_mode_moyenne_averages_instead_of_rejecting() -> None:
+    doubt = [{"id": 0, "keep": False, "confidence": 0.5, "reason": "douteux"}]
+    res = await judge([F(confidence=0.9)], {}, judge_llm(doubt), mode="moyenne")
+    assert [f.confidence for f in res.findings] == [0.7]
+    res = await judge([F(confidence=0.9)], {}, judge_llm(doubt))
+    assert res.findings == [] and "rejeté par le juge" in res.dropped[0].reason
+    wrong = [{"id": 0, "keep": False, "confidence": 0.1, "reason": "faux"}]
+    res = await judge([F(confidence=0.9)], {}, judge_llm(wrong), mode="moyenne")
+    assert res.findings == [] and "moyenne relecteur/juge" in res.dropped[0].reason
 
 
 async def test_judge_falls_back_on_llm_failure() -> None:

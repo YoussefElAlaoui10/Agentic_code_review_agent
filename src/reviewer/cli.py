@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 import typer
 from rich.console import Console
 
 from .fetch import GitHubSource, LocalSource, RepoSource
+from .judge import JudgeMode
 from .llm import LLMClient, LLMError, make_llm
 from .mock import heuristic_llm
 from .models import ReviewReport
@@ -70,6 +71,19 @@ def main(
         str | None,
         typer.Option(help="Modèle du juge, p. ex. un modèle plus grand (défaut : --model)"),
     ] = None,
+    judge_context: Annotated[
+        bool,
+        typer.Option(
+            "--judge-context/--no-judge-context",
+            help="Donner au juge un extrait du fichier autour de chaque constat",
+        ),
+    ] = False,
+    judge_mode: Annotated[
+        str,
+        typer.Option(
+            help="filtre : le juge peut rejeter ; moyenne : confiance = moyenne relecteur/juge"
+        ),
+    ] = "filtre",
     timeout: Annotated[
         float, typer.Option(min=1.0, help="Délai maximal par appel LLM, en secondes")
     ] = 180.0,
@@ -101,6 +115,8 @@ def main(
             raise typer.BadParameter(str(exc)) from exc
     else:
         raise typer.BadParameter("donner une URL de PR, ou --diff et --repo")
+    if judge_mode not in ("filtre", "moyenne"):
+        raise typer.BadParameter("--judge-mode doit valoir 'filtre' ou 'moyenne'")
     if post and not isinstance(source, GitHubSource):
         raise typer.BadParameter("--post n'est possible qu'avec une URL de PR GitHub")
     try:
@@ -114,7 +130,19 @@ def main(
     if provider.lower() == "mock":
         console.print("[yellow]Mode mock : règles heuristiques, aucun LLM n'est appelé.[/yellow]")
 
-    report = asyncio.run(_run(source, llm, concurrency, min_confidence, judge_llm, judge, timeout))
+    report = asyncio.run(
+        _run(
+            source,
+            llm,
+            concurrency,
+            min_confidence,
+            judge_llm,
+            judge,
+            timeout,
+            judge_context,
+            cast(JudgeMode, judge_mode),
+        )
+    )
     render_terminal(report, console)
     json_path, md_path = write_outputs(report, out)
     console.print(f"Écrit : {json_path} et {md_path}")
@@ -137,6 +165,8 @@ async def _run(
     use_judge_llm: bool,
     judge: LLMClient | None = None,
     timeout: float = 180.0,
+    judge_context: bool = False,
+    judge_mode: JudgeMode = "filtre",
 ) -> ReviewReport:
     try:
         return await review(
@@ -147,6 +177,8 @@ async def _run(
             use_judge_llm=use_judge_llm,
             judge_llm=judge,
             timeout=timeout,
+            judge_context=judge_context,
+            judge_mode=judge_mode,
         )
     finally:
         if isinstance(source, GitHubSource):

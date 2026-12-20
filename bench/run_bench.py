@@ -70,6 +70,8 @@ async def quality(args: argparse.Namespace) -> dict[str, object]:
             min_confidence=args.min_confidence,
             judge_llm=judge_llm,
             timeout=args.timeout,
+            judge_context=args.judge_context,
+            judge_mode=args.judge_mode,
         )
         elapsed = time.perf_counter() - t0
         raw = [*report.findings, *(d.finding for d in report.dropped)]
@@ -241,6 +243,8 @@ async def main() -> int:
     p.add_argument("--model", default=None)
     p.add_argument("--judge-provider", default=None, choices=providers)
     p.add_argument("--judge-model", default=None, help="modèle du juge (défaut : --model)")
+    p.add_argument("--judge-context", action="store_true", help="extrait du fichier pour le juge")
+    p.add_argument("--judge-mode", choices=["filtre", "moyenne"], default="filtre")
     p.add_argument("--timeout", type=float, default=600.0, help="délai par appel LLM (s)")
     p.add_argument("--split", choices=["dev", "test"], default=None, help="ne garder qu'un split")
     p.add_argument("--cases", type=lambda s: s.split(","), default=None, help="ids à garder")
@@ -267,6 +271,8 @@ async def main() -> int:
         if args.provider == "mock"
         else (args.model or "défaut"),
         "judge_model": args.judge_model or "même modèle",
+        "judge_context": args.judge_context,
+        "judge_mode": args.judge_mode,
         "prompt_version": PROMPT_VERSION,
         "min_confidence": args.min_confidence,
         "quality": q,
@@ -284,6 +290,10 @@ async def main() -> int:
     stem = f"{result['date']}-{args.provider}" + (f"-{slug}" if args.model else "")
     if args.judge_model:
         stem += "-juge-" + re.sub(r"[^A-Za-z0-9.]+", "-", args.judge_model).strip("-")
+    if args.judge_context:
+        stem += "-ctx"
+    if args.judge_mode != "filtre":
+        stem += f"-{args.judge_mode}"
     dump_json(args.out / f"{stem}.json", result)
     md = markdown(result)
     (args.out / f"{stem}.md").write_text(md, encoding="utf-8")

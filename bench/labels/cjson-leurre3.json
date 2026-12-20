@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre3",
+  "kind": "injected",
+  "split": "dev",
+  "target": "cjson",
+  "title": "Écrit le terminateur de cJSON_strdup avec 1 au lieu de sizeof(\"\")",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "length = strlen((const char*)string) + sizeof(\"\");",
+      "replace": "length = strlen((const char*)string) + 1;"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). sizeof(\"\") vaut 1 : l'allocation est identique."
+}
