@@ -59,6 +59,21 @@ MoE 35B-A3B & contexte + moyenne & 8/2/1 & 11/5/1 & 0,81 \\
 \end{center}
 Avec des leurres difficiles, le juge devient utile : il écarte 5 des 6 faux positifs des reviewers, pour un vrai bug perdu, et le F1 passe de 0,81 à 0,88. Le juge MoE, qui n'active qu'environ 3\,milliards de paramètres, ne fait pas mieux que le 9B. Le contexte du fichier aide un peu le juge MoE et ne change rien au total du 9B. Le mode moyenne ne filtre rien : en rejetant un constat, le juge donne souvent une confiance élevée, qu'il comprend comme sa certitude sur son verdict ; il faudrait redéfinir ce champ dans le prompt. Configuration retenue, choisie sur \texttt{dev} : reviewers et juge \texttt{qwen3.5:9b}, mode filtre.
 
+\paragraph{Juge v4 et 12 leurres difficiles.} Six leurres difficiles de plus ont été ajoutés (12 au total, 39 cas). Le mode moyenne échouait parce que le juge notait sa certitude sur son verdict ; le prompt v4 définit donc \texttt{confidence} comme la probabilité que le constat soit un vrai défaut, et le code convertit un rejet noté 0,5 ou plus en $1-c$. Les configurations ont été comparées sur \texttt{dev}, puis \texttt{test} a été mesuré une seule fois :
+\begin{center}
+\begin{tabular}{llccc}
+\toprule
+Juge & Options & F1 dev & F1 test & F1 total \\
+\midrule
+aucun & --- & 0,73 & 0,79 & 0,76 \\
+9B & --- (ou moyenne) & 0,80 & 0,92 & 0,86 \\
+9B & contexte (ou + moyenne) & 0,80 & 0,87 & 0,84 \\
+MoE 35B-A3B & contexte (ou + moyenne) & \textbf{0,84} & 0,91 & \textbf{0,88} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le juge réduit les faux positifs de 10 à 2--4 sur 39 cas, pour au plus un vrai bug perdu. Une fois \texttt{confidence} bien définie, le mode moyenne fonctionne mais donne les mêmes résultats que le mode filtre. La configuration retenue sur \texttt{dev} est le juge MoE avec contexte, sans aucun faux positif sur \texttt{test} ; elle est à égalité avec le juge 9B au vu de la taille du jeu. Deux leurres résistent à tous les juges : la suppression d'un raccourci « même pointeur » et l'usage de la valeur de retour de \texttt{HashSet::insert}.
+
 \paragraph{Synthèse au 20 décembre 2026.} Les réponses locales sont maintenant contraintes par le schéma JSON exact. Le juge v3 lit explicitement le sens du diff et argumente avant de décider ; ce changement a été validé sur \texttt{dev}, puis mesuré une seule fois sur \texttt{test}. Résultats sur les 27 cas (F1 avec juge) :
 \begin{itemize}
   \item reviewers \texttt{qwen3.5:9b} seuls : 19 défauts sur 21, 1 faux positif, F1 0,93 ;
