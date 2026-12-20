@@ -74,6 +74,23 @@ MoE 35B-A3B & contexte (ou + moyenne) & \textbf{0,84} & 0,91 & \textbf{0,88} \\
 \end{center}
 Le juge réduit les faux positifs de 10 à 2--4 sur 39 cas, pour au plus un vrai bug perdu. Une fois \texttt{confidence} bien définie, le mode moyenne fonctionne mais donne les mêmes résultats que le mode filtre. La configuration retenue sur \texttt{dev} est le juge MoE avec contexte, sans aucun faux positif sur \texttt{test} ; elle est à égalité avec le juge 9B au vu de la taille du jeu. Deux leurres résistent à tous les juges : la suppression d'un raccourci « même pointeur » et l'usage de la valeur de retour de \texttt{HashSet::insert}.
 
+\paragraph{Outils MCP pour les reviewers.} Un serveur MCP \texttt{outils-de-code} expose cinq outils en lecture seule (\texttt{read\_file}, \texttt{search\_repo}, \texttt{find\_definition}, \texttt{find\_references}, \texttt{list\_dir}) ; avec \texttt{--mcp-tools}, les reviewers deviennent des clients MCP. Huit leurres difficiles de plus portent le jeu à 47 cas (20 leurres difficiles). Résultats, \texttt{dev} puis \texttt{test} mesuré une fois :
+\begin{center}
+\begin{tabular}{llc}
+\toprule
+Outils des reviewers & Juge & F1 total \\
+\midrule
+intégrés & aucun & 0,68 \\
+intégrés & 9B & 0,83 \\
+intégrés & MoE 35B-A3B + contexte & \textbf{0,88} \\
+MCP & aucun & 0,67 \\
+MCP & 9B & 0,76 \\
+MCP & MoE 35B-A3B + contexte & 0,79 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Les outils MCP n'aident pas : le modèle 9B ne les appelle presque jamais (6 réponses avec appels d'outils sur 67, et deux appels seulement à \texttt{find\_definition} ou \texttt{find\_references}). Les écarts viennent surtout du message modifié. Avec 20 leurres difficiles, le juge devient indispensable (16 faux positifs sans juge) ; la meilleure configuration reste les outils intégrés et le juge MoE avec contexte.
+
 \paragraph{Synthèse au 20 décembre 2026.} Les réponses locales sont maintenant contraintes par le schéma JSON exact. Le juge v3 lit explicitement le sens du diff et argumente avant de décider ; ce changement a été validé sur \texttt{dev}, puis mesuré une seule fois sur \texttt{test}. Résultats sur les 27 cas (F1 avec juge) :
 \begin{itemize}
   \item reviewers \texttt{qwen3.5:9b} seuls : 19 défauts sur 21, 1 faux positif, F1 0,93 ;

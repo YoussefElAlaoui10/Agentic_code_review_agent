@@ -1,19 +1,43 @@
 # Rapport de benchmark
 
-> **État au 2026-12-20 (39 cas, dont 12 leurres difficiles ; juge v4) : runs réels avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
+> **État au 2026-12-20 (47 cas, dont 20 leurres difficiles ; juge v4 ; outils MCP testés) : runs réels avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
 
 ## Jeu de données
 
-- 39 cas issus de `targets/` (licence MIT), répartis en deux splits :
-  - `dev` (18 cas : 9 bugs, 3 leurres simples, 6 leurres difficiles), utilisés pendant la mise au point des prompts ;
-  - `test` (21 cas : 11 bugs, 1 problème de performance, 3 leurres simples, 6 leurres difficiles), mis de côté et jamais utilisés pour ajuster quoi que ce soit.
-- Les **leurres difficiles** (12, ajoutés le 2026-12-20) sont des changements sains qui ressemblent à des bugs : terminateur écrit `+ 1` au lieu de `+ sizeof("")`, boucles réécrites (autre sens, `for` au lieu de `while`) avec le même parcours, triangles d'un quad réordonnés, bornes de caméra dérivées (`l = -r`), raccourci « même pointeur » retiré de `case_insensitive_strcmp`, valeur de retour de `HashSet::insert` utilisée, couleur déstructurée, `d + d` au lieu de `d*2`. Ils servent à mesurer si le juge filtre les faux positifs.
+- 47 cas issus de `targets/` (licence MIT), répartis en deux splits :
+  - `dev` (22 cas : 9 bugs, 3 leurres simples, 10 leurres difficiles), utilisés pendant la mise au point des prompts ;
+  - `test` (25 cas : 11 bugs, 1 problème de performance, 3 leurres simples, 10 leurres difficiles), mis de côté et jamais utilisés pour ajuster quoi que ce soit.
+- Les **leurres difficiles** (20, ajoutés le 2026-12-20 ; les 8 derniers : chiffres hexadécimaux réordonnés ou décalés avant l'ajout, `for` au lieu de `while`, écart de `rand` écrit dans l'autre sens, `Number.isInteger`, `Number.isNaN`, `retain` au lieu de `remove`, `f32::from`) sont des changements sains qui ressemblent à des bugs : terminateur écrit `+ 1` au lieu de `+ sizeof("")`, boucles réécrites (autre sens, `for` au lieu de `while`) avec le même parcours, triangles d'un quad réordonnés, bornes de caméra dérivées (`l = -r`), raccourci « même pointeur » retiré de `case_insensitive_strcmp`, valeur de retour de `HashSet::insert` utilisée, couleur déstructurée, `d + d` au lieu de `d*2`. Ils servent à mesurer si le juge filtre les faux positifs.
 - Cas `dev` :
   - C (cJSON) : comparaison flottante stricte, masque de type retiré, décalage d'un cran dans le parcours d'un tableau.
   - JavaScript (LittleJS) : `mod` faux pour les négatifs, borne `<=` dans `formatTime`, `clamp` retiré de `percent`.
   - Rust (tiny2d) : `key_pressed` qui lit le mauvais ensemble, `released` jamais vidé, unité de temps incohérente.
   - Leurres : un commentaire reformulé (avec un `FIXME`), une variable locale renommée, une ligne de documentation ajoutée.
 - Tous les bugs sont **sémantiques** : aucun motif lexical ne les trahit. C'est voulu, pour qu'un outil purement syntaxique ne puisse pas les trouver.
+
+## Outils MCP pour les reviewers, 20 leurres difficiles (2026-12-20)
+
+Deux changements :
+- **8 leurres difficiles de plus** (4 `dev`, 4 `test`), soit 20 au total et 47 cas ;
+- **outils des reviewers via MCP** (`--mcp-tools`) : un serveur MCP `outils-de-code` (`review-tools-mcp`) expose `read_file`, `search_repo`, `find_definition`, `find_references` et `list_dir` ; les reviewers deviennent des clients MCP (découverte par `list_tools`, appels par `call_tool`, noms d'outils contraints par le schéma). Le message du reviewer décrit ces outils et demande de vérifier le code autour avant de signaler une vérification retirée.
+
+Protocole : `dev` d'abord, puis `test` une seule fois, sans réglage entre les deux. 47 cas, 21 défauts (9 `dev`, 12 `test`), reviewers `qwen3.5:9b`, juge v4 :
+
+| Outils des reviewers | Juge | dev (TP/FP/FN) | test (TP/FP/FN) | F1 total |
+|---|---|---|---|---|
+| intégrés | aucun | 8 / 8 / 1 | 11 / 8 / 1 | 0,68 |
+| intégrés | qwen3.5:9b | 8 / 4 / 1 | 11 / 2 / 1 | 0,83 |
+| **intégrés** | **qwen3.5:35b-a3b + contexte** | 8 / 2 / 1 | 10 / 0 / 2 | **0,88** |
+| MCP | aucun | 8 / 7 / 1 | 10 / 8 / 2 | 0,67 |
+| MCP | qwen3.5:9b | 7 / 4 / 2 | 9 / 1 / 3 | 0,76 |
+| MCP | qwen3.5:35b-a3b + contexte | 7 / 2 / 2 | 8 / 0 / 4 | 0,79 |
+
+Source : [`results/mcp/`](results/mcp/) (`dev/` et `test/`).
+
+Ce qu'on en retient :
+1. **Les outils MCP n'améliorent pas les résultats, parce que le modèle 9B ne s'en sert presque pas.** Sur les 67 réponses de reviewers des runs MCP, 6 contiennent des appels d'outils, et `find_definition`/`find_references` n'ont été appelés que deux fois. Les écarts observés viennent surtout du message modifié (qui change les sorties d'un modèle déterministe), pas des outils.
+2. **Les 20 leurres difficiles piègent souvent les reviewers** (16 faux positifs sur 47 cas sans juge) : le juge est indispensable. Le juge MoE 35B-A3B avec contexte garde la meilleure configuration (F1 0,88 ; aucun faux positif sur `test`).
+3. **L'infrastructure est prête pour un modèle plus agentique** : le même serveur MCP peut servir à un modèle qui appelle vraiment ses outils (modèle plus grand, ou harness comme Pi), ce que le 9B ne fait pas.
 
 ## Juge v4 et 12 leurres difficiles (2026-12-20)
 

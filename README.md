@@ -110,6 +110,15 @@ Il expose l'outil `review_pr(pr_url, min_confidence=0.6)`, qui renvoie le `Revie
 {"mcpServers": {"revue-de-code": {"command": "uv", "args": ["run", "--directory", "<chemin du dépôt>", "review-mcp"]}}}
 ```
 
+### Outils de code pour les reviewers (MCP)
+
+```bash
+uv run review-tools-mcp --root <dossier du dépôt>   # serveur d'outils, transport stdio
+uv run review --diff changes.diff --repo ./repo --provider ollama --mcp-tools
+```
+
+Le serveur `outils-de-code` expose, en lecture seule et sans sortir de la racine : `read_file` (avec `start_line`/`end_line`), `search_repo`, `find_definition` (C, JS/TS, Rust, Python), `find_references` et `list_dir`. Avec `--mcp-tools`, chaque revue lance ce serveur et les reviewers deviennent des clients MCP : ils découvrent les outils (`list_tools`), le modèle les appelle via `tool_calls` (noms contraints par le schéma) et le reviewer les exécute (`call_tool`). Sans l'option, les reviewers gardent leurs deux outils intégrés. L'option est réservée au mode local, car le serveur a besoin du dépôt sur disque. Tout autre client MCP peut aussi utiliser ce serveur.
+
 ## Format de sortie
 
 `review.json` contient un `ReviewReport` : `pr_url`, `findings[]`, `dropped[]` (avec motif), `skipped_files[]`, `warnings[]`, `stats` (appels LLM, tokens) et `timings` (par étape et par tâche). Chaque constat :
