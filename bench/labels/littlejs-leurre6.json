@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre6",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "distanceWrap : d + d au lieu de d*2",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "    return d*2 % wrapSize - d;",
+      "replace": "    const twice = d + d;\n    return twice % wrapSize - d;"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). d + d est exactement égal à d*2 en flottant ; même priorité des opérateurs."
+}

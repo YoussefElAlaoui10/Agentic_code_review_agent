@@ -114,6 +114,9 @@ async def test_judge_mode_moyenne_averages_instead_of_rejecting() -> None:
     assert [f.confidence for f in res.findings] == [0.7]
     res = await judge([F(confidence=0.9)], {}, judge_llm(doubt))
     assert res.findings == [] and "rejeté par le juge" in res.dropped[0].reason
+    sure_wrong = [{"id": 0, "keep": False, "confidence": 0.9, "reason": "faux, j'en suis sûr"}]
+    res = await judge([F(confidence=0.9)], {}, judge_llm(sure_wrong), mode="moyenne")
+    assert res.findings == [] and res.dropped[0].finding.confidence == 0.5
     wrong = [{"id": 0, "keep": False, "confidence": 0.1, "reason": "faux"}]
     res = await judge([F(confidence=0.9)], {}, judge_llm(wrong), mode="moyenne")
     assert res.findings == [] and "moyenne relecteur/juge" in res.dropped[0].reason

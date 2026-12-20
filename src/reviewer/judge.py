@@ -239,8 +239,12 @@ async def rescore(
             kept.append(f)
             continue
         confidence = v.confidence
+        if not v.keep and confidence >= 0.5:
+            # Verdict incohérent : le juge a noté sa certitude sur le rejet, pas la
+            # probabilité que le constat soit réel. On la convertit.
+            confidence = round(1.0 - confidence, 3)
         if mode == "moyenne":
-            confidence = round((f.confidence + v.confidence) / 2, 3)
+            confidence = round((f.confidence + confidence) / 2, 3)
         updated = f.model_copy(
             update={"confidence": confidence, "severity": v.severity or f.severity}
         )

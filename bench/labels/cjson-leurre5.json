@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre5",
+  "kind": "injected",
+  "split": "dev",
+  "target": "cjson",
+  "title": "Retire le raccourci « même pointeur » de case_insensitive_strcmp",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "    if (string1 == string2)\n    {\n        return 0;\n    }\n\n    for(; tolower(*string1)",
+      "replace": "    for(; tolower(*string1)"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Simple optimisation : pour deux pointeurs égaux et non nuls, la boucle avance jusqu'au '\\0' et renvoie 0 aussi."
+}

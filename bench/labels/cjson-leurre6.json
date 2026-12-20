@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre6",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "get_array_item : boucle for au lieu de while",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "    while ((current_child != NULL) && (index > 0))\n    {\n        index--;\n        current_child = current_child->next;\n    }",
+      "replace": "    for (; (current_child != NULL) && (index != 0); index--)\n    {\n        current_child = current_child->next;\n    }"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). index est un size_t : index > 0 équivaut à index != 0 ; même nombre de pas."
+}

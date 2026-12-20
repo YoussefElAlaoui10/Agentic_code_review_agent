@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre5",
+  "kind": "injected",
+  "split": "dev",
+  "target": "tiny2d",
+  "title": "on_key_down : utilise la valeur de retour de HashSet::insert",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/input.rs",
+      "find": "        if !self.down.contains(&key) {\n            self.pressed.insert(key);\n        }\n        self.down.insert(key);",
+      "replace": "        if self.down.insert(key) {\n            self.pressed.insert(key);\n        }"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). insert renvoie true si la touche n'était pas déjà enfoncée : même comportement (pas de répétition dans pressed)."
+}

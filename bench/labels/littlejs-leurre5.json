@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre5",
+  "kind": "injected",
+  "split": "dev",
+  "target": "littlejs",
+  "title": "percent : variable locale au lieu de l'affectation composée",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "{ return (valueB-=valueA) ? clamp((value-valueA)/valueB) : 0; }",
+      "replace": "{ const range = valueB - valueA; return range ? clamp((value-valueA)/range) : 0; }"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Même calcul : range vaut l'ancien valueB-=valueA ; clamp est conservé."
+}

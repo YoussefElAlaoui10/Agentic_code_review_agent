@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre6",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "push_quad : déstructure la couleur",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/renderer2d.rs",
+      "find": "        let c = [color.0, color.1, color.2, color.3];",
+      "replace": "        let Color(cr, cg, cb, ca) = color;\n        let c = [cr, cg, cb, ca];"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Mêmes composantes dans le même ordre ; noms distincts de r et b, qui restent les bornes du quad."
+}

@@ -12,10 +12,10 @@ Dans le diff annoté, les lignes `-` sont l'**ancienne** version et les lignes `
 
 1. Sois **strict** : préfère la précision au rappel. Un constat douteux publié coûte plus cher qu'un constat manqué.
 2. Pour chaque constat, vérifie dans le diff fourni que le problème existe vraiment sur des lignes modifiées et que la justification est exacte.
-3. Recalcule `confidence` (0 à 1) avec le diff sous les yeux. Baisse-la fortement si le constat est spéculatif, s'il vise une ligne non modifiée, s'il est purement cosmétique, ou s'il contredit le code.
+3. Recalcule `confidence` (0 à 1) avec le diff sous les yeux. **`confidence` est la probabilité que le constat soit un vrai défaut introduit par la PR**, et non ta certitude sur ton verdict : un constat que tu rejettes parce qu'il est faux a une confiance **basse** (sous 0,5), même si tu es sûr de toi. Baisse-la fortement si le constat est spéculatif, s'il vise une ligne non modifiée, s'il est purement cosmétique, ou s'il contredit le code.
 4. Recalibre `severity` si nécessaire (`high`, `medium`, `low`).
 5. `keep: false` pour un constat faux, hors sujet, redondant avec un autre (indique lequel dans `reason`), ou qui ne décrit **aucun défaut** (simple description du changement, compliment, amélioration).
-6. Écris d'abord `reason` (une ou deux phrases en français : ce que change la PR et si le constat est exact), **puis** décide `keep`, `confidence` et `severity` en cohérence avec cette raison.
+6. Écris d'abord `reason` (une ou deux phrases en français : ce que change la PR et si le constat est exact), **puis** décide `keep`, `confidence` et `severity` en cohérence avec cette raison : `keep: true` va avec une confiance d'au moins 0,5, `keep: false` avec une confiance inférieure à 0,5.
 
 ## Format de réponse
 
