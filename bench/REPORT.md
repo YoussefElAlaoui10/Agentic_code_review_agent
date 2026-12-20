@@ -15,6 +15,20 @@
   - Leurres : un commentaire reformulé (avec un `FIXME`), une variable locale renommée, une ligne de documentation ajoutée.
 - Tous les bugs sont **sémantiques** : aucun motif lexical ne les trahit. C'est voulu, pour qu'un outil purement syntaxique ne puisse pas les trouver.
 
+## Modèles et harness essayés
+
+| Modèle / outil | Type | Rôle testé | Statut |
+|---|---|---|---|
+| `mock` (règles heuristiques) | aucun LLM | validation du banc | 0 bug trouvé, comme attendu |
+| `qwen3.5:9b` (Q4_K_M, 6,6 Go) | dense, 100 % GPU | reviewer et juge | **reviewer retenu** |
+| `qwen3.5:35b-a3b` (22 Go) | MoE, ~3B actifs, 64 % GPU | juge | **juge retenu** (avec contexte) |
+| `inkling-2-mini` (19 Go) | MoE, ~3,4B actifs | reviewer et juge | écarté : 3 défauts sur 21 en reviewer, garde presque tout en juge |
+| `qwen4:35b-a3b` | MoE, 36 Go même en q4 | — | écarté : ne tient pas en 16 Go de VRAM + 32 Go de RAM |
+| Pi (`@earendil-works/pi-coding-agent`) + `qwen3.5:9b` | harness | reviewer | F1 0,79 contre 0,93 pour notre pipeline à modèle égal (27 cas) |
+| Claude / OpenAI | API payantes | — | clients implémentés, non utilisés (choix du local, sans coût) |
+
+Optimisations successives (détails dans les sections ci-dessous et dans `docs/rapport/sections/journal.tex`) : prompts v2 (pas de constat sans défaut), nouvel essai moins déterministe après une boucle de répétition, repli sur le diff seul si le prompt dépasse la fenêtre, sortie contrainte par schéma JSON, juge v3 (sens du diff, raison avant décision), juge plus grand, contexte du fichier pour le juge, juge v4 (définition de `confidence`), mode moyenne, outils MCP pour les reviewers.
+
 ## Outils MCP pour les reviewers, 20 leurres difficiles (2026-12-20)
 
 Deux changements :
