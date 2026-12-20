@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre8",
+  "kind": "injected",
+  "split": "test",
+  "target": "tiny2d",
+  "title": "from_rgba : f32::from au lieu de as f32",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/math.rs",
+      "find": "            r as f32 / 255.0,\n            g as f32 / 255.0,\n            b as f32 / 255.0,\n            a as f32 / 255.0,",
+      "replace": "            f32::from(r) / 255.0,\n            f32::from(g) / 255.0,\n            f32::from(b) / 255.0,\n            f32::from(a) / 255.0,"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Conversion u8 → f32 exacte dans les deux cas."
+}

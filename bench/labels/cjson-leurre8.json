@@ -1,0 +1,22 @@
+{
+  "id": "cjson-leurre8",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "parse_hex4 : décale avant d'ajouter chaque chiffre",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "    for (i = 0; i < 4; i++)\n    {\n        /* parse digit */",
+      "replace": "    for (i = 0; i < 4; i++)\n    {\n        /* make place for the next nibble (h is 0 on the first pass) */\n        h = h << 4;\n\n        /* parse digit */"
+    },
+    {
+      "file": "cJSON.c",
+      "find": "\n\n        if (i < 3)\n        {\n            /* shift left to make place for the next nibble */\n            h = h << 4;\n        }\n    }\n\n    return h;",
+      "replace": "\n    }\n\n    return h;"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Décaler 0 au premier tour ne change rien : même résultat d0<<12 | d1<<8 | d2<<4 | d3."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre9",
+  "kind": "injected",
+  "split": "test",
+  "target": "littlejs",
+  "title": "isNumber : Number.isNaN au lieu de n === n",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "function isNumber(n) { return typeof n === 'number' && n === n; }",
+      "replace": "function isNumber(n) { return typeof n === 'number' && !Number.isNaN(n); }"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Pour un nombre, n === n est faux seulement pour NaN : même résultat."
+}

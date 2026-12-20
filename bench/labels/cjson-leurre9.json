@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre9",
+  "kind": "injected",
+  "split": "test",
+  "target": "cjson",
+  "title": "cJSON_GetArraySize : boucle for au lieu de while",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "    while(child != NULL)\n    {\n        size++;\n        child = child->next;\n    }",
+      "replace": "    for (; child != NULL; child = child->next)\n    {\n        size++;\n    }"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Même parcours de la liste et même compte."
+}

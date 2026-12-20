@@ -1,0 +1,17 @@
+{
+  "id": "cjson-leurre7",
+  "kind": "injected",
+  "split": "dev",
+  "target": "cjson",
+  "title": "parse_hex4 : réordonne le calcul des chiffres A à F",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "cJSON.c",
+      "find": "h += (unsigned int) 10 + input[i] - 'A';",
+      "replace": "h += (unsigned int) (input[i] - 'A') + 10;"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). input[i] est entre 'A' et 'F' : même valeur (10 à 15), sans débordement."
+}

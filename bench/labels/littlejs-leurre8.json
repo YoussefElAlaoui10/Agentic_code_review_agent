@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre8",
+  "kind": "injected",
+  "split": "dev",
+  "target": "littlejs",
+  "title": "isPowerOfTwo : Number.isInteger au lieu de value % 1 === 0",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "return value > 0 && value % 1 === 0 && 2**round(log2(value)) === value;",
+      "replace": "return value > 0 && Number.isInteger(value) && 2**round(log2(value)) === value;"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). Pour value > 0 : entier fini ⇔ value % 1 === 0 (Infinity donne NaN d'un côté, false de l'autre)."
+}

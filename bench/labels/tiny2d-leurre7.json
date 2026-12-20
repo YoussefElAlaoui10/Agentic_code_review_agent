@@ -1,0 +1,17 @@
+{
+  "id": "tiny2d-leurre7",
+  "kind": "injected",
+  "split": "dev",
+  "target": "tiny2d",
+  "title": "on_mouse_up : retain au lieu de remove",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/input.rs",
+      "find": "        self.mouse_down.remove(&b);",
+      "replace": "        self.mouse_down.retain(|x| *x != b);"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). MouseButton est Eq + Hash : retirer par égalité donne le même ensemble."
+}

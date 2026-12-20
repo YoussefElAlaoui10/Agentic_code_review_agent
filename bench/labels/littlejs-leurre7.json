@@ -1,0 +1,17 @@
+{
+  "id": "littlejs-leurre7",
+  "kind": "injected",
+  "split": "dev",
+  "target": "littlejs",
+  "title": "rand : écrit l'écart dans l'autre sens",
+  "annotator": "Maximiliano (leurres difficiles, étiquettes par construction)",
+  "mutations": [
+    {
+      "file": "src/engineMath.js",
+      "find": "{ return valueB + Math.random() * (valueA-valueB); }",
+      "replace": "{ return valueB - Math.random() * (valueB-valueA); }"
+    }
+  ],
+  "expected": [],
+  "note": "PR leurre difficile : changement sain qui ressemble à un bug (mesure si le juge filtre les faux positifs). valueB - r*(valueB-valueA) = valueB + r*(valueA-valueB), exactement en flottant (changement de signe exact)."
+}
