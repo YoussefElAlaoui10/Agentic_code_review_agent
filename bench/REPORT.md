@@ -1,18 +1,47 @@
 # Rapport de benchmark
 
-> **État au 2026-12-20 : runs réels avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
+> **État au 2026-12-20 (33 cas, dont 6 leurres difficiles) : runs réels avec des modèles ouverts exécutés en local** (Ollama, GPU RTX 3080 Ti Laptop 16 Go, 32 Go de RAM). Aucun appel à une API payante. Le run `mock` du 2026-12-09 reste en fin de rapport comme validation du banc.
 
 ## Jeu de données
 
-- 27 cas issus de `targets/` (licence MIT), répartis en deux splits :
-  - `dev` (12 cas : 9 bugs, 3 leurres), utilisés pendant la mise au point des prompts ;
-  - `test` (15 cas : 11 bugs, 1 problème de performance, 3 leurres), mis de côté et jamais utilisés pour ajuster quoi que ce soit.
+- 33 cas issus de `targets/` (licence MIT), répartis en deux splits :
+  - `dev` (15 cas : 9 bugs, 3 leurres simples, 3 leurres difficiles), utilisés pendant la mise au point des prompts ;
+  - `test` (18 cas : 11 bugs, 1 problème de performance, 3 leurres simples, 3 leurres difficiles), mis de côté et jamais utilisés pour ajuster quoi que ce soit.
+- Les **leurres difficiles** (ajoutés le 2026-12-20) sont des changements sains qui ressemblent à des bugs : terminateur écrit `+ 1` au lieu de `+ sizeof("")`, boucles réécrites dans l'autre sens ou avec une autre borne mais le même parcours, triangles d'un quad réordonnés, bornes de caméra dérivées (`l = -r`). Ils servent à mesurer si le juge filtre les faux positifs.
 - Cas `dev` :
   - C (cJSON) : comparaison flottante stricte, masque de type retiré, décalage d'un cran dans le parcours d'un tableau.
   - JavaScript (LittleJS) : `mod` faux pour les négatifs, borne `<=` dans `formatTime`, `clamp` retiré de `percent`.
   - Rust (tiny2d) : `key_pressed` qui lit le mauvais ensemble, `released` jamais vidé, unité de temps incohérente.
   - Leurres : un commentaire reformulé (avec un `FIXME`), une variable locale renommée, une ligne de documentation ajoutée.
 - Tous les bugs sont **sémantiques** : aucun motif lexical ne les trahit. C'est voulu, pour qu'un outil purement syntaxique ne puisse pas les trouver.
+
+## Leurres difficiles : le juge devient utile (2026-12-20)
+
+Les 27 premiers cas ne permettaient pas de juger le juge : les reviewers ne produisaient presque aucun faux positif. On a donc ajouté 6 leurres difficiles (3 `dev`, 3 `test`) et deux options au juge :
+- `--judge-context` : le juge reçoit un extrait numéroté de la nouvelle version du fichier (±40 lignes autour de chaque constat). Avant, il n'avait que le diff, alors que le relecteur avait le fichier ;
+- `--judge-mode moyenne` : le juge ne supprime plus directement ; la confiance finale est la moyenne relecteur/juge, puis le seuil 0,6 s'applique.
+
+Rien d'autre n'a changé (mêmes prompts, mêmes réponses des reviewers grâce au cache). 33 cas, 21 défauts (9 `dev`, 12 `test`), reviewers `qwen3.5:9b` :
+
+| Juge | Options | dev (TP/FP/FN) | test (TP/FP/FN) | F1 total |
+|---|---|---|---|---|
+| aucun (reviewers seuls) | — | 8 / 2 / 1 | 11 / 5 / 1 | 0,81 |
+| qwen3.5:9b | — | 8 / 1 / 1 | 10 / 1 / 2 | **0,88** |
+| qwen3.5:9b | contexte | 8 / 1 / 1 | 10 / 1 / 2 | **0,88** |
+| qwen3.5:9b | moyenne | 8 / 2 / 1 | 11 / 5 / 1 | 0,81 |
+| qwen3.5:9b | contexte + moyenne | 8 / 2 / 1 | 11 / 5 / 1 | 0,81 |
+| qwen3.5:35b-a3b (MoE) | — | 7 / 1 / 2 | 10 / 2 / 2 | 0,83 |
+| qwen3.5:35b-a3b (MoE) | contexte | 8 / 1 / 1 | 10 / 2 / 2 | 0,86 |
+| qwen3.5:35b-a3b (MoE) | contexte + moyenne | 8 / 2 / 1 | 11 / 5 / 1 | 0,81 |
+
+Source : [`results/juge-ctx/`](results/juge-ctx/). Un des FP de chaque ligne est `cjson-07` (problème de performance trouvé mais classé `bug`).
+
+Ce qu'on en retient :
+1. **Avec des leurres difficiles, le juge sert.** Les reviewers tombent dans 5 des 6 leurres (6 faux positifs). Le juge 9B en écarte 5 et ne laisse passer que `littlejs-leurre3`, au prix d'un vrai bug perdu (`cjson-04` ou `cjson-05` selon l'option). Le F1 passe de 0,81 à 0,88. Le résultat de la synthèse précédente (« le juge n'aide pas ») venait donc du jeu de données, pas du juge.
+2. **Le juge MoE 35B-A3B ne fait pas mieux que le 9B.** Avec ~3B paramètres actifs, il n'est pas plus « fort » en raisonnement ; il laisse passer un leurre de plus sur `test`.
+3. **Le contexte du fichier aide un peu le juge 35B** (il ne rejette plus `littlejs-03` : F1 0,83 → 0,86), et ne change pas le total du 9B (il garde `cjson-04` mais rejette `cjson-05`). Effet faible, à confirmer sur plus de cas.
+4. **Le mode moyenne ne filtre rien, et la cause est un défaut de conception.** Quand le juge rejette un constat, il met souvent une `confidence` élevée (0,9 à 1,0) : il l'interprète comme sa certitude sur son verdict, pas comme la probabilité que le constat soit réel. La moyenne reste alors au-dessus du seuil. Pour que ce mode fonctionne, il faudrait définir `confidence` sans ambiguïté dans le prompt du juge (à valider sur `dev` d'abord).
+5. **Configuration recommandée : reviewers `qwen3.5:9b` + juge `qwen3.5:9b` en mode filtre** (F1 0,88 sur 33 cas ; précision 0,90). Choisie sur `dev`, où elle est à égalité avec le juge 35B avec contexte, pour un coût bien moindre.
 
 ## Synthèse (2026-12-20) : sortie contrainte par schéma, juge v3
 

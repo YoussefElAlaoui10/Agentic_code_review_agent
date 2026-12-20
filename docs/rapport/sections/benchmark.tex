@@ -41,6 +41,24 @@ Les reviewers 9B trouvent 8 bugs sur 9. Le juge est le maillon faible : il rend 
 
 \paragraph{Cas mis de côté.} Quinze cas nouveaux (split \texttt{test}) ont été ajoutés après la mise au point des prompts : 11 bugs, 1 problème de performance et 3 leurres. Sur ces cas, les reviewers 9B trouvent 11 défauts sur 12. Avec le juge 9B, il n'en reste que 6 (précision 1,00, rappel 0,50) ; avec le juge MoE 35B-A3B, il en reste 10 (précision 1,00, rappel 0,83, F1 0,91). Une boucle de répétition du modèle 9B a été corrigée : après un échec de ce type, le nouvel essai passe à une température non nulle. Un problème de performance a été trouvé mais classé \texttt{bug}.
 
+\paragraph{Leurres difficiles et options du juge.} Sur les 27 premiers cas, les reviewers ne produisaient presque aucun faux positif : le juge ne pouvait qu'écarter de vrais bugs. Six leurres difficiles ont donc été ajoutés (3 \texttt{dev}, 3 \texttt{test}) : des changements sains qui ressemblent à des bugs (terminateur écrit \texttt{+ 1} au lieu de \texttt{+ sizeof("")}, boucles réécrites avec le même parcours, triangles réordonnés, bornes de caméra dérivées). Deux options ont été ajoutées au juge : un extrait numéroté du fichier autour de chaque constat (\texttt{--judge-context}) et un mode où la confiance finale est la moyenne relecteur/juge (\texttt{--judge-mode moyenne}). Sur les 33 cas, avec les reviewers \texttt{qwen3.5:9b} :
+\begin{center}
+\begin{tabular}{llccc}
+\toprule
+Juge & Options & dev (TP/FP/FN) & test (TP/FP/FN) & F1 total \\
+\midrule
+aucun & --- & 8/2/1 & 11/5/1 & 0,81 \\
+9B & --- & 8/1/1 & 10/1/2 & \textbf{0,88} \\
+9B & contexte & 8/1/1 & 10/1/2 & \textbf{0,88} \\
+9B & moyenne & 8/2/1 & 11/5/1 & 0,81 \\
+MoE 35B-A3B & --- & 7/1/2 & 10/2/2 & 0,83 \\
+MoE 35B-A3B & contexte & 8/1/1 & 10/2/2 & 0,86 \\
+MoE 35B-A3B & contexte + moyenne & 8/2/1 & 11/5/1 & 0,81 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Avec des leurres difficiles, le juge devient utile : il écarte 5 des 6 faux positifs des reviewers, pour un vrai bug perdu, et le F1 passe de 0,81 à 0,88. Le juge MoE, qui n'active qu'environ 3\,milliards de paramètres, ne fait pas mieux que le 9B. Le contexte du fichier aide un peu le juge MoE et ne change rien au total du 9B. Le mode moyenne ne filtre rien : en rejetant un constat, le juge donne souvent une confiance élevée, qu'il comprend comme sa certitude sur son verdict ; il faudrait redéfinir ce champ dans le prompt. Configuration retenue, choisie sur \texttt{dev} : reviewers et juge \texttt{qwen3.5:9b}, mode filtre.
+
 \paragraph{Synthèse au 20 décembre 2026.} Les réponses locales sont maintenant contraintes par le schéma JSON exact. Le juge v3 lit explicitement le sens du diff et argumente avant de décider ; ce changement a été validé sur \texttt{dev}, puis mesuré une seule fois sur \texttt{test}. Résultats sur les 27 cas (F1 avec juge) :
 \begin{itemize}
   \item reviewers \texttt{qwen3.5:9b} seuls : 19 défauts sur 21, 1 faux positif, F1 0,93 ;

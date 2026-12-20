@@ -76,7 +76,7 @@ uv run review https://github.com/dask/dask/pull/12803 --provider mock
 uv run review https://github.com/owner/repo/pull/N --post
 ```
 
-Options utiles : `--judge-provider` et `--judge-model` (un autre modèle pour le juge), `--timeout` (délai par appel LLM), `--out` (dossier de sortie, `out/` par défaut), `--no-judge-llm` (fusion et filtre sans réévaluation LLM), `--no-cache`, `-v`.
+Options utiles : `--judge-provider` et `--judge-model` (un autre modèle pour le juge), `--judge-context` (extrait du fichier pour le juge), `--judge-mode moyenne` (confiance = moyenne relecteur/juge au lieu d'un rejet direct), `--timeout` (délai par appel LLM), `--out` (dossier de sortie, `out/` par défaut), `--no-judge-llm` (fusion et filtre sans réévaluation LLM), `--no-cache`, `-v`.
 
 ### Exemple d'exécution
 
